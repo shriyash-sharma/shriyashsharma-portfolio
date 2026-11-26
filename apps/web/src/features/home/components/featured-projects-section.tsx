@@ -316,7 +316,7 @@ export function FeaturedProjectsSection({
             <StaggerItem key={project.id}>
               <div
                 className={cn(
-                  "group flex h-full flex-col overflow-hidden rounded-xl",
+                  "group relative flex h-full flex-col overflow-hidden rounded-xl",
                   "border border-[var(--color-border)] bg-[var(--color-surface)]",
                   "transition-[transform,border-color,background-color] duration-[150ms] ease-out",
                   "hover:-translate-y-[3px]",
@@ -329,7 +329,7 @@ export function FeaturedProjectsSection({
                   <div className="flex items-start justify-between gap-3">
                     <Link
                       href={project.href}
-                      className="text-[15px] font-medium leading-snug tracking-[-0.01em] text-[var(--color-foreground)] transition-colors hover:text-white"
+                      className="relative z-10 text-[15px] font-medium leading-snug tracking-[-0.01em] text-[var(--color-foreground)] transition-colors hover:text-white"
                     >
                       {project.title}
                     </Link>
@@ -374,7 +374,7 @@ export function FeaturedProjectsSection({
                           target="_blank"
                           rel="noopener noreferrer"
                           className={cn(
-                            "inline-flex items-center gap-1.5 text-[12px] text-[var(--color-secondary)]",
+                            "relative z-10 inline-flex items-center gap-1.5 text-[12px] text-[var(--color-secondary)]",
                             "transition-colors hover:text-white"
                           )}
                         >
@@ -386,7 +386,7 @@ export function FeaturedProjectsSection({
                         <Link
                           href={project.caseStudyHref}
                           className={cn(
-                            "inline-flex items-center gap-1.5 text-[12px] text-[var(--color-secondary)]",
+                            "relative z-10 inline-flex items-center gap-1.5 text-[12px] text-[var(--color-secondary)]",
                             "transition-colors hover:text-white"
                           )}
                         >
@@ -398,7 +398,7 @@ export function FeaturedProjectsSection({
                     <Link
                       href={project.href}
                       aria-label={`Read about ${project.title}`}
-                      className="inline-flex items-center gap-1 text-[12px] text-[var(--color-muted-2)] transition-colors hover:text-[var(--color-secondary)]"
+                      className="inline-flex items-center gap-1 text-[12px] text-[var(--color-muted-2)] transition-colors after:absolute after:inset-0 after:content-[''] hover:text-[var(--color-secondary)]"
                     >
                       Read more
                       <ArrowRight
