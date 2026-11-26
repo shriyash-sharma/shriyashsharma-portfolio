@@ -182,26 +182,24 @@ export default function AboutPage() {
             <div className="mt-6 grid gap-8">
               <div className="grid gap-3 border-l border-[var(--color-border)] pl-5">
                 <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--color-muted-2)]">
-                  Ongoing product
+                  Product · Live on Google Play
                 </p>
                 <h2 className="text-[22px] font-medium tracking-[-0.03em] text-[var(--color-foreground)]">
                   TeamShastra · Field workforce operations platform
                 </h2>
                 <p className="text-[15px] leading-8 text-[var(--color-secondary)]">
-                  TeamShastra is a real ongoing product focused on field workforce operations. It
-                  is being built around practical coordination needs such as task visibility,
-                  attendance, team movement, and day-to-day execution in environments where
-                  reliability matters more than presentation. Offline-first mobile app with a
-                  FastAPI + Postgres backend, delivered through agentic AI development.
+                  TeamShastra is a live product for field service companies in India. Jobs,
+                  attendance, customers, GST invoices, payroll, and reports run in one Android and
+                  web workspace. Technicians can check in and update jobs without connectivity, and
+                  changes sync later. Flutter client with a FastAPI + PostgreSQL backend, delivered
+                  through agentic AI development.
                 </p>
                 <p className="text-[15px] leading-8 text-[var(--color-secondary)]">
-                  The product direction is offline-first and operations-focused, with workflow
-                  design shaped by real field conditions, practical backend coordination, and
-                  modern product-focused engineering. AI-assisted tooling is used where it can
-                  support operational follow-up and reduce manual work without turning the product
-                  into a demo.
+                  Built for offline-first field conditions, with a stricter sync queue, conflict
+                  detection, and money records kept consistent. AI coding and QA agents did the
+                  build and testing, with human review on every release.
                 </p>
-                <div className="pt-1">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
                   <Link
                     href="https://app.teamshastra.com"
                     target="_blank"
@@ -209,6 +207,15 @@ export default function AboutPage() {
                     className="inline-flex items-center gap-2 text-[14px] text-[var(--color-foreground)] underline underline-offset-4 transition-colors hover:text-[var(--color-secondary)]"
                   >
                     <span>View Product</span>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href="https://play.google.com/store/apps/details?id=com.teamshastra.mobile"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-[14px] text-[var(--color-foreground)] underline underline-offset-4 transition-colors hover:text-[var(--color-secondary)]"
+                  >
+                    <span>Get it on Google Play</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
