@@ -39,7 +39,7 @@ export default function AiLabPage() {
       />
       <PageShell>
         <Section>
-          <div className="flex flex-col gap-12">
+          <div className="flex flex-col gap-12 pb-16">
             {/* Hero */}
             <header className="flex max-w-3xl flex-col gap-4">
               <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
@@ -54,20 +54,19 @@ export default function AiLabPage() {
                 retrieval pipelines and embeddings to semantic search, reasoning,
                 and system design.
               </p>
-              <p className="text-[13.5px] leading-relaxed text-[var(--color-muted)]">
-                This space contains hands-on AI engineering experiments built to
-                make complex concepts easier to understand through visualization
-                and interaction.
+              <p className="text-[13.5px] leading-relaxed text-[var(--color-secondary)]">
+                New to this? Go in order — each tool builds on the last:
+                embeddings, then semantic search, then context windows, and
+                finally the full RAG pipeline. Every tool opens with a
+                ready-made example, so you can start with one click.
               </p>
             </header>
 
             {/* Tools */}
             <div className="flex flex-col gap-5">
-              <div className="flex items-baseline justify-between">
-                <h2 className="text-[13px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
-                  Tools &amp; experiments
-                </h2>
-              </div>
+              <h2 className="text-[13px] font-medium uppercase tracking-[0.12em] text-[var(--color-secondary)]">
+                The learning path
+              </h2>
               <ToolGrid />
             </div>
 

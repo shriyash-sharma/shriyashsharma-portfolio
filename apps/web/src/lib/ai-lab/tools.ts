@@ -16,6 +16,9 @@ import {
  * is a config change here (plus its own route) — the landing page never needs
  * to be redesigned. Tools marked `coming-soon` render as disabled cards so the
  * roadmap is visible without a live route.
+ *
+ * Available tools are listed in the suggested learning order (`step`): each
+ * one builds on the previous, ending with the full RAG pipeline.
  */
 
 export type AiLabToolStatus = "available" | "coming-soon";
@@ -31,9 +34,52 @@ export type AiLabTool = {
   icon: LucideIcon;
   /** Concept tags rendered as chips and reused for SEO keywords. */
   tags: string[];
+  /** Position in the suggested learning path (available tools only). */
+  step?: number;
+  /** One line: what a visitor will understand after using the tool. */
+  learn?: string;
 };
 
 export const aiLabTools: AiLabTool[] = [
+  {
+    slug: "embedding-visualizer",
+    title: "Embedding Visualizer",
+    tagline: "See text projected into vector space",
+    description:
+      "Visualize how AI converts text into vectors and groups semantically similar concepts together.",
+    href: "/ai-lab/embedding-visualizer",
+    status: "available",
+    icon: Boxes,
+    tags: ["Embeddings", "Dimensionality Reduction"],
+    step: 1,
+    learn: "How AI turns words into numbers, and why similar meanings land close together.",
+  },
+  {
+    slug: "semantic-search-playground",
+    title: "Semantic Search Playground",
+    tagline: "Keyword vs. semantic retrieval",
+    description:
+      "Compare traditional keyword search and AI-powered semantic search using the same dataset.",
+    href: "/ai-lab/semantic-search-playground",
+    status: "available",
+    icon: Network,
+    tags: ["Semantic Search", "Hybrid Retrieval"],
+    step: 2,
+    learn: "Why searching by meaning finds answers that exact-word search misses.",
+  },
+  {
+    slug: "context-window-visualizer",
+    title: "Context Window Visualizer",
+    tagline: "Budget tokens across a prompt",
+    description:
+      "Understand token limits, context windows, truncation, and how modern LLMs process large documents.",
+    href: "/ai-lab/context-window-visualizer",
+    status: "available",
+    icon: Layers,
+    tags: ["Context Window", "Tokens", "LLM"],
+    step: 3,
+    learn: "What happens when a document is too big for the model — and why RAG exists.",
+  },
   {
     slug: "rag-explorer",
     title: "RAG Explorer",
@@ -44,6 +90,8 @@ export const aiLabTools: AiLabTool[] = [
     status: "available",
     icon: Workflow,
     tags: ["RAG", "Embeddings", "Vector Search", "Chunking", "Prompting"],
+    step: 4,
+    learn: "How all of it fits together: from your document to a grounded, cited answer.",
   },
   {
     slug: "prompt-engineering-lab",
@@ -56,17 +104,6 @@ export const aiLabTools: AiLabTool[] = [
     tags: ["Prompting", "LLM", "Few-shot"],
   },
   {
-    slug: "embedding-visualizer",
-    title: "Embedding Visualizer",
-    tagline: "See text projected into vector space",
-    description:
-      "Visualize how AI converts text into vectors and groups semantically similar concepts together.",
-    href: "/ai-lab/embedding-visualizer",
-    status: "available",
-    icon: Boxes,
-    tags: ["Embeddings", "Dimensionality Reduction"],
-  },
-  {
     slug: "vector-search-explorer",
     title: "Vector Search Explorer",
     tagline: "Watch similarity ranking happen live",
@@ -77,17 +114,6 @@ export const aiLabTools: AiLabTool[] = [
     tags: ["Vector Search", "pgvector", "ANN"],
   },
   {
-    slug: "semantic-search-playground",
-    title: "Semantic Search Playground",
-    tagline: "Keyword vs. semantic retrieval",
-    description:
-      "Compare traditional keyword search and AI-powered semantic search using the same dataset.",
-    href: "/ai-lab/semantic-search-playground",
-    status: "available",
-    icon: Network,
-    tags: ["Semantic Search", "Hybrid Retrieval"],
-  },
-  {
     slug: "ai-agent-simulator",
     title: "AI Agent Simulator",
     tagline: "Trace tool-calling and reasoning loops",
@@ -96,17 +122,6 @@ export const aiLabTools: AiLabTool[] = [
     status: "coming-soon",
     icon: Brain,
     tags: ["Agents", "Tool Calling", "Reasoning"],
-  },
-  {
-    slug: "context-window-visualizer",
-    title: "Context Window Visualizer",
-    tagline: "Budget tokens across a prompt",
-    description:
-      "Understand token limits, context windows, truncation, and how modern LLMs process large documents.",
-    href: "/ai-lab/context-window-visualizer",
-    status: "available",
-    icon: Layers,
-    tags: ["Context Window", "Tokens", "LLM"],
   },
 ];
 
