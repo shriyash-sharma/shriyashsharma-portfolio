@@ -5,9 +5,13 @@ type StepCardProps = {
   step: number;
   title: string;
   icon: LucideIcon;
-  /** One-line summary shown next to the title. */
+  /** DOM id so the pipeline overview can link to this step. */
+  id?: string;
+  /** One plain-English sentence explaining the step for beginners. */
+  plain?: string;
+  /** One-line technical summary shown under the title. */
   summary?: string;
-  /** Beginner-friendly "what / why / problem solved" explainer. */
+  /** Deeper "what / why" explainer, collapsed behind "Learn more". */
   explainer?: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
@@ -15,12 +19,15 @@ type StepCardProps = {
 
 /**
  * Presentational wrapper for one stage of the RAG pipeline. Renders a numbered
- * header, an icon, an optional educational explainer, and the step's data.
+ * header, an icon, a plain-English one-liner, an optional collapsible
+ * explainer, and the step's data.
  */
 export function StepCard({
   step,
   title,
   icon: Icon,
+  id,
+  plain,
   summary,
   explainer,
   children,
@@ -28,8 +35,9 @@ export function StepCard({
 }: StepCardProps) {
   return (
     <section
+      id={id}
       className={cn(
-        "relative rounded-xl border border-[var(--color-border)]",
+        "relative scroll-mt-24 rounded-xl border border-[var(--color-border)]",
         "bg-[var(--color-surface)] p-5 sm:p-6",
         className
       )}
@@ -53,23 +61,34 @@ export function StepCard({
           <h3 className="text-[15px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
             {title}
           </h3>
-          {summary ? (
-            <p className="text-[12.5px] text-[var(--color-secondary)]">
-              {summary}
+          {plain ? (
+            <p className="text-[13.5px] leading-relaxed text-[var(--color-foreground)]">
+              {plain}
             </p>
+          ) : null}
+          {summary ? (
+            <p className="text-[12px] text-[var(--color-muted)]">{summary}</p>
           ) : null}
         </div>
       </header>
 
       {explainer ? (
-        <div className="mt-4 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)]/50 p-3.5">
-          <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
-            What &amp; why
-          </span>
-          <div className="mt-1.5 space-y-1.5 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
+        <details className="group mt-4 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)]/50">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5">
+            <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
+              Learn more: what &amp; why
+            </span>
+            <span
+              className="text-[11px] text-[var(--color-muted)] transition-transform group-open:rotate-90"
+              aria-hidden
+            >
+              ›
+            </span>
+          </summary>
+          <div className="space-y-1.5 border-t border-dashed border-[var(--color-border)] px-3.5 py-3 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
             {explainer}
           </div>
-        </div>
+        </details>
       ) : null}
 
       {children ? <div className="mt-4">{children}</div> : null}
