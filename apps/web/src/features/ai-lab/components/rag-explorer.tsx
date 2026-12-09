@@ -27,6 +27,7 @@ import {
   RAG_PIPELINE_STAGES,
 } from "./pipeline-overview";
 import { ResultsView } from "./results-view";
+import { RunComparison } from "./run-comparison";
 
 type Status = "idle" | "loading" | "done" | "error";
 type Toast = { id: number; message: string };
@@ -39,6 +40,9 @@ const MIN_QUESTION_CHARS = 3;
  * steps while the request is in flight, not live progress.
  */
 const LOADING_STAGE_INTERVAL_MS = 1600;
+/** Match the backend defaults (rag_chunk_overlap, ai_lab_default_top_k). */
+const DEFAULT_CHUNK_OVERLAP = 120;
+const DEFAULT_TOP_K = 4;
 
 export function RagExplorer({
   maxContentChars = RAG_EXPLORER_MAX_CONTENT_CHARS,
@@ -58,7 +62,11 @@ export function RagExplorer({
   );
   const [status, setStatus] = React.useState<Status>("idle");
   const [error, setError] = React.useState<string | null>(null);
+  const [chunkOverlap, setChunkOverlap] = React.useState(DEFAULT_CHUNK_OVERLAP);
+  const [topK, setTopK] = React.useState(DEFAULT_TOP_K);
   const [result, setResult] = React.useState<RagExplorerResponse | null>(null);
+  const [previousResult, setPreviousResult] =
+    React.useState<RagExplorerResponse | null>(null);
   const [loadingStage, setLoadingStage] = React.useState(0);
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const toastIdRef = React.useRef(0);
@@ -156,6 +164,8 @@ export function RagExplorer({
           question: normalizedQuestion,
           is_demo_content: normalizedContent === sampleContent,
           chunk_size: chunkSize,
+          chunk_overlap: Math.min(chunkOverlap, chunkSize - 1),
+          top_k: topK,
         }),
       });
 
@@ -177,6 +187,7 @@ export function RagExplorer({
       }
 
       const data = (await response.json()) as RagExplorerResponse;
+      setPreviousResult(result);
       setResult(data);
       setStatus("done");
     } catch (caught) {
@@ -315,46 +326,66 @@ export function RagExplorer({
         </span>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor="chunk-size"
-            className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]"
-          >
-            Chunk size
-          </label>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[12px] font-medium text-[var(--color-foreground)]">
-              {chunkSize} chars
+      <div className="flex flex-col gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]">
+            Pipeline settings
+          </span>
+          {chunkSize !== RAG_EXPLORER_DEFAULT_CHUNK_SIZE ||
+          chunkOverlap !== DEFAULT_CHUNK_OVERLAP ||
+          topK !== DEFAULT_TOP_K ? (
+            <button
+              type="button"
+              onClick={() => {
+                setChunkSize(RAG_EXPLORER_DEFAULT_CHUNK_SIZE);
+                setChunkOverlap(DEFAULT_CHUNK_OVERLAP);
+                setTopK(DEFAULT_TOP_K);
+              }}
+              className="rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+            >
+              Reset to defaults
+            </button>
+          ) : (
+            <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-muted)]">
+              Defaults
             </span>
-            {chunkSize !== RAG_EXPLORER_DEFAULT_CHUNK_SIZE ? (
-              <button
-                type="button"
-                onClick={() => setChunkSize(RAG_EXPLORER_DEFAULT_CHUNK_SIZE)}
-                className="rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
-              >
-                Reset
-              </button>
-            ) : (
-              <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-muted)]">
-                Default
-              </span>
-            )}
-          </div>
+          )}
         </div>
-        <input
+        <SettingSlider
           id="chunk-size"
-          type="range"
+          label="Chunk size"
+          value={chunkSize}
+          unit="chars"
           min={RAG_EXPLORER_MIN_CHUNK_SIZE}
           max={RAG_EXPLORER_MAX_CHUNK_SIZE}
           step={RAG_EXPLORER_CHUNK_SIZE_STEP}
-          value={chunkSize}
-          onChange={(event) => setChunkSize(Number(event.target.value))}
-          className="w-full accent-[var(--color-foreground)]"
+          onChange={setChunkSize}
+          hint="Smaller = more precise retrieval; larger = more context per chunk."
+        />
+        <SettingSlider
+          id="chunk-overlap"
+          label="Overlap"
+          value={Math.min(chunkOverlap, chunkSize - 1)}
+          unit="chars"
+          min={0}
+          max={300}
+          step={20}
+          onChange={setChunkOverlap}
+          hint="Text repeated between neighbouring chunks so ideas aren't cut in half."
+        />
+        <SettingSlider
+          id="top-k"
+          label="Chunks to retrieve"
+          value={topK}
+          unit={topK === 1 ? "chunk" : "chunks"}
+          min={1}
+          max={8}
+          step={1}
+          onChange={setTopK}
+          hint="How many best-matching chunks are sent to the AI (top-k)."
         />
         <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
-          Smaller chunks make retrieval more precise; larger chunks keep more
-          context per chunk. Change it and re-run to compare.
+          Change a setting and run again — the results will show what changed.
         </p>
       </div>
       <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
@@ -459,7 +490,13 @@ export function RagExplorer({
         {status === "done" && result ? (
           <div className="flex flex-col gap-4">
             <PipelineOverview complete linkable />
-            <ResultsView result={result} onRetry={() => void runPipeline()} />
+            <ResultsView
+              result={result}
+              onRetry={() => void runPipeline()}
+              afterAnswer={
+                <RunComparison previous={previousResult} current={result} />
+              }
+            />
           </div>
         ) : null}
       </div>
@@ -479,6 +516,52 @@ function fitSampleToLimit(text: string, maxChars: number): string {
   if (lastSection > maxChars / 2) return trimmed.slice(0, lastSection).trim();
   const lastParagraph = trimmed.lastIndexOf("\n\n", maxChars);
   return trimmed.slice(0, lastParagraph > 0 ? lastParagraph : maxChars).trim();
+}
+
+function SettingSlider({
+  id,
+  label,
+  value,
+  unit,
+  min,
+  max,
+  step,
+  onChange,
+  hint,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+  hint: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-[12.5px] text-[var(--color-foreground)]">
+          {label}
+        </label>
+        <span className="font-mono text-[12px] font-medium text-[var(--color-foreground)]">
+          {value} {unit}
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="w-full accent-[var(--color-foreground)]"
+      />
+      <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">{hint}</p>
+    </div>
+  );
 }
 
 function Panel({
