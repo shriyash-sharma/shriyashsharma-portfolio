@@ -55,7 +55,7 @@ export function StepCard({
           <Icon size={16} />
         </span>
         <div className="flex flex-col gap-0.5">
-          <span className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-[var(--color-muted)]">
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--color-muted)]">
             Step {step}
           </span>
           <h3 className="text-[15px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
@@ -75,7 +75,7 @@ export function StepCard({
       {explainer ? (
         <details className="group mt-4 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)]/50">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5">
-            <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
+            <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
               Learn more: what &amp; why
             </span>
             <span

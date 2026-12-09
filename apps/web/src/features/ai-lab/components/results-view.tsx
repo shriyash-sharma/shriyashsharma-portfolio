@@ -8,9 +8,11 @@ import {
   Layers,
   ListOrdered,
   MessageCircleQuestion,
+  RotateCcw,
   Search,
   Sparkles,
   Terminal,
+  TriangleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { RagExplorerResponse } from "@/lib/api/contracts/ai-lab";
@@ -39,7 +41,57 @@ function stepAnchor(index: number): string {
   return RAG_PIPELINE_STAGES[index]?.anchor ?? `rag-step-${index + 1}`;
 }
 
-export function ResultsView({ result }: { result: RagExplorerResponse }) {
+/**
+ * The backend returns this text (with `implemented: true`) when retrieval
+ * worked but the LLM call threw. Detected here so the UI can show an error
+ * state instead of presenting it as an answer.
+ */
+const MODEL_FAILURE_PREFIX =
+  "Retrieval and prompt construction succeeded, but the model call failed";
+
+/** Last segment of a heading path like "Guide › Section › Subsection". */
+function lastHeading(path: string | null): string | null {
+  if (!path) return null;
+  const parts = path.split(" › ");
+  return parts[parts.length - 1]?.trim() || null;
+}
+
+/**
+ * The chunker prepends the last `chunk_overlap` characters of the previous
+ * chunk, then a blank line. That tail often starts mid-word, so it is shown
+ * separately (dimmed, labelled) rather than as if the chunk began there.
+ */
+function splitOverlap(
+  content: string,
+  previousContent: string | undefined,
+  overlapChars: number
+): { overlap: string | null; rest: string } {
+  if (!previousContent || overlapChars <= 0) {
+    return { overlap: null, rest: content };
+  }
+  let best = -1;
+  let position = content.indexOf("\n\n");
+  while (position > 0 && position <= overlapChars) {
+    if (previousContent.endsWith(content.slice(0, position))) {
+      best = position;
+    }
+    position = content.indexOf("\n\n", position + 2);
+  }
+  if (best <= 0) return { overlap: null, rest: content };
+  return {
+    overlap: content.slice(0, best),
+    rest: content.slice(best).replace(/^\s+/, ""),
+  };
+}
+
+export function ResultsView({
+  result,
+  onRetry,
+}: {
+  result: RagExplorerResponse;
+  /** Re-runs the pipeline with the same inputs (used when generation fails). */
+  onRetry?: () => void;
+}) {
   const terms = questionTerms(result.query);
   const topScore = result.retrieved[0]?.score ?? 0;
   const fullVector =
@@ -47,6 +99,18 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
   const retrievedChunkIndexes = new Set(
     result.retrieved.map((item) => item.chunk_index)
   );
+  const chunksByIndex = new Map(
+    result.chunks.map((chunk) => [chunk.index, chunk])
+  );
+  const overlapFor = (chunkIndex: number, content: string) =>
+    splitOverlap(
+      content,
+      chunksByIndex.get(chunkIndex - 1)?.content,
+      result.chunk_overlap
+    );
+  const answerFailed =
+    !result.answer.implemented ||
+    result.answer.text.startsWith(MODEL_FAILURE_PREFIX);
   const [showAllChunks, setShowAllChunks] = React.useState(false);
   const visibleChunks = showAllChunks
     ? result.chunks
@@ -57,23 +121,57 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
     <div className="flex flex-col gap-4">
       {/* Answer first: most visitors want this before the details. */}
       <section
-        className="rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-5 sm:p-6"
+        className={cn(
+          "rounded-xl border bg-[var(--color-surface)] p-5 sm:p-6",
+          answerFailed
+            ? "border-amber-400/40"
+            : "border-[var(--color-border-strong)]"
+        )}
         aria-label="Answer"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--color-foreground)]">
-            <Sparkles size={16} />
-            Answer
-          </span>
-          <MatchStrengthBadge topScore={topScore} />
-        </div>
-        <div className="mt-3 text-[14px] leading-relaxed text-[var(--color-foreground)] whitespace-pre-wrap">
-          <AnswerText text={result.answer.text} sourceCount={result.retrieved.length} />
-        </div>
+        {answerFailed ? (
+          <div role="alert">
+            <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--color-foreground)]">
+              <TriangleAlert size={16} className="text-amber-400" />
+              The answer step didn&apos;t finish
+            </span>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--color-secondary)]">
+              {result.answer.implemented
+                ? "The AI model didn't respond this time. Retrieval still worked — the sources it found are below, and every step of the pipeline is shown."
+                : "The AI model isn't set up on this server, so no answer could be written. Retrieval still worked — the sources it found are below."}
+            </p>
+            {onRetry && result.answer.implemented ? (
+              <button
+                type="button"
+                onClick={onRetry}
+                className={cn(
+                  "mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-3)] px-3 py-1.5 text-[12.5px] font-medium",
+                  "text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-2)]"
+                )}
+              >
+                <RotateCcw size={13} />
+                Try again
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--color-foreground)]">
+                <Sparkles size={16} />
+                Answer
+              </span>
+              <MatchStrengthBadge topScore={topScore} />
+            </div>
+            <div className="mt-3 text-[14px] leading-relaxed text-[var(--color-foreground)] whitespace-pre-wrap">
+              <AnswerText text={result.answer.text} sourceCount={result.retrieved.length} />
+            </div>
+          </>
+        )}
         {result.retrieved.length ? (
           <div className="mt-4 flex flex-col gap-1.5">
-            <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
-              Sources from your text
+            <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]">
+              {answerFailed ? "Sources retrieval found" : "Sources from your text"}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {result.retrieved.map((item) => (
@@ -97,12 +195,6 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
               ))}
             </div>
           </div>
-        ) : null}
-        {!result.answer.implemented ? (
-          <p className="mt-3 text-[11.5px] text-[var(--color-muted)]">
-            The retrieval steps ran; only the final generation requires a
-            configured model.
-          </p>
         ) : null}
       </section>
 
@@ -173,42 +265,56 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
           <Badge label="Total chunks" value={String(result.chunks.length)} />
         </div>
         <div className="flex flex-col gap-2">
-          {visibleChunks.map((chunk) => (
-            <details
-              key={chunk.index}
-              className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)]"
-            >
-              <summary className="flex cursor-pointer list-none flex-col gap-1.5 px-3.5 py-2.5">
-                <div className="flex items-center justify-between gap-3 text-[12.5px]">
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--color-foreground)]">
-                    <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 font-mono text-[11px]">
-                      #{chunk.index}
-                    </span>
-                    <span className="truncate text-[var(--color-muted)]">
-                      {chunk.heading_path || "Chunk"}
-                    </span>
-                    {retrievedChunkIndexes.has(chunk.index) ? (
-                      <span className="shrink-0 rounded border border-[var(--color-border-strong)] px-1.5 py-0.5 text-[10.5px] text-[var(--color-foreground)]">
-                        Retrieved
+          {visibleChunks.map((chunk) => {
+            const { overlap, rest } = overlapFor(chunk.index, chunk.content);
+            return (
+              <details
+                key={chunk.index}
+                className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)]"
+              >
+                <summary className="flex cursor-pointer list-none flex-col gap-1.5 px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-3 text-[12.5px]">
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--color-foreground)]">
+                      <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 font-mono text-[11px]">
+                        #{chunk.index}
                       </span>
-                    ) : null}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--color-muted)]">
-                    <span>{chunk.char_count} ch</span>
-                    <span aria-hidden>·</span>
-                    <span>~{chunk.token_estimate} tok</span>
-                  </span>
+                      <span
+                        className="truncate text-[var(--color-secondary)]"
+                        title={chunk.heading_path ?? undefined}
+                      >
+                        {lastHeading(chunk.heading_path) || "Chunk"}
+                      </span>
+                      {retrievedChunkIndexes.has(chunk.index) ? (
+                        <span className="shrink-0 rounded border border-[var(--color-border-strong)] px-1.5 py-0.5 text-[11px] text-[var(--color-foreground)]">
+                          Retrieved
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--color-muted)]">
+                      <span>{chunk.char_count} ch</span>
+                      <span aria-hidden>·</span>
+                      <span>~{chunk.token_estimate} tok</span>
+                    </span>
+                  </div>
+                  <p className="line-clamp-2 font-mono text-[12px] leading-relaxed text-[var(--color-secondary)] group-open:hidden">
+                    {rest}
+                  </p>
+                </summary>
+                <div className="border-t border-[var(--color-border)] px-3.5 py-3 font-mono text-[12px] leading-relaxed text-[var(--color-secondary)] whitespace-pre-wrap">
+                  <ChunkText overlap={overlap} fromChunk={chunk.index - 1}>
+                    {rest}
+                  </ChunkText>
                 </div>
-                <p className="line-clamp-2 font-mono text-[11.5px] leading-relaxed text-[var(--color-secondary)] group-open:hidden">
-                  {chunk.content}
-                </p>
-              </summary>
-              <p className="border-t border-[var(--color-border)] px-3.5 py-3 font-mono text-[11.5px] leading-relaxed text-[var(--color-secondary)] whitespace-pre-wrap">
-                {chunk.content}
-              </p>
-            </details>
-          ))}
+              </details>
+            );
+          })}
         </div>
+        {result.chunk_overlap > 0 ? (
+          <p className="mt-2 text-[11.5px] leading-relaxed text-[var(--color-muted)]">
+            Open a chunk to see its overlap: the dimmed text at the start is
+            repeated from the end of the previous chunk.
+          </p>
+        ) : null}
         {result.chunks.length > CHUNK_PREVIEW_COUNT ? (
           <button
             type="button"
@@ -344,7 +450,7 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
           <Stat label="Index type" value="In-memory, exact" />
         </div>
         <div className="mt-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
-          <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+          <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
             The index · one box per chunk vector
           </span>
           <div className="mt-2 flex flex-wrap gap-1">
@@ -355,7 +461,7 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
                   key={chunk.index}
                   title={`Chunk #${chunk.index}${isRetrieved ? " (retrieved)" : ""}`}
                   className={cn(
-                    "flex h-7 min-w-7 items-center justify-center rounded px-1 font-mono text-[10.5px]",
+                    "flex h-7 min-w-7 items-center justify-center rounded px-1 font-mono text-[11px]",
                     isRetrieved
                       ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
                       : "border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-muted)]"
@@ -478,9 +584,16 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
                 </span>
               </div>
               <ScoreBar score={item.score} topScore={topScore} />
-              <p className="mt-2 font-mono text-[11.5px] leading-relaxed text-[var(--color-secondary)]">
-                {highlightTerms(item.content, terms)}
-              </p>
+              {(() => {
+                const { overlap, rest } = overlapFor(item.chunk_index, item.content);
+                return (
+                  <div className="mt-2 font-mono text-[12px] leading-relaxed text-[var(--color-secondary)] whitespace-pre-wrap">
+                    <ChunkText overlap={overlap} fromChunk={item.chunk_index - 1}>
+                      {highlightTerms(rest, terms)}
+                    </ChunkText>
+                  </div>
+                );
+              })()}
             </div>
           ))}
         </div>
@@ -552,7 +665,14 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
           <Stat label="Sources used" value={String(result.retrieved.length)} />
           <MatchStrengthStat topScore={topScore} />
         </div>
-        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-4 text-[13.5px] leading-relaxed text-[var(--color-foreground)] whitespace-pre-wrap">
+        <div
+          className={cn(
+            "rounded-lg border bg-[var(--color-surface-2)] p-4 text-[13.5px] leading-relaxed whitespace-pre-wrap",
+            answerFailed
+              ? "border-amber-400/40 text-[var(--color-secondary)]"
+              : "border-[var(--color-border)] text-[var(--color-foreground)]"
+          )}
+        >
           <AnswerText text={result.answer.text} sourceCount={result.retrieved.length} />
         </div>
       </StepCard>
@@ -595,6 +715,31 @@ function AnswerText({
   );
 }
 
+/** Chunk body with its overlap (if any) dimmed and labelled. */
+function ChunkText({
+  overlap,
+  fromChunk,
+  children,
+}: {
+  overlap: string | null;
+  fromChunk: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      {overlap ? (
+        <span className="mb-2 block border-l-2 border-dashed border-[var(--color-border-strong)] pl-2.5 text-[var(--color-muted)]">
+          <span className="mb-0.5 block font-sans text-[11px] font-medium not-italic text-[var(--color-muted)]">
+            Overlap from chunk #{fromChunk}
+          </span>
+          <span className="italic">…{overlap}</span>
+        </span>
+      ) : null}
+      {children}
+    </>
+  );
+}
+
 function Term({ children }: { children: React.ReactNode }) {
   return (
     <strong className="text-[var(--color-foreground)]">{children}</strong>
@@ -621,7 +766,7 @@ function Stat({
 }) {
   return (
     <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
-      <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
         {label}
       </span>
       <p
@@ -675,7 +820,7 @@ function MatchStrengthStat({ topScore }: { topScore: number }) {
       className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3"
       title={MATCH_STRENGTH_HINT}
     >
-      <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
         Source match
       </span>
       <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[var(--color-foreground)]">
@@ -777,7 +922,7 @@ function ConceptVector({
 }) {
   return (
     <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
-      <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
         {label}
       </span>
       <div className="mt-2 flex items-end gap-1" aria-hidden>
@@ -818,7 +963,7 @@ function PromptPart({
           : "border-[var(--color-border)] bg-[var(--color-surface-2)]"
       )}
     >
-      <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
         {label}
       </span>
       <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[11.5px] leading-relaxed text-[var(--color-secondary)]">
