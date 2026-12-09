@@ -39,41 +39,31 @@ const VARIANT_TO_CANONICAL = new Map<string, string>(
 );
 
 const WORD_RE = /[a-z0-9]+/g;
-const DEFAULT_QUERY = "backend api development";
 const DEFAULT_TOP_K = 5;
 const EMBEDDING_DIMENSION =
   semanticSearchDataset.length > 0
     ? semanticSearchDataset[0].embedding.length
     : 64;
 
+/**
+ * Words that carry no search meaning. Keyword search ignores them so a query
+ * like "how do I make my app faster" does not match every document that
+ * happens to contain "do" or "i".
+ */
 const STOPWORDS = new Set([
-  "a",
-  "an",
-  "and",
-  "are",
-  "as",
-  "at",
-  "be",
-  "by",
-  "for",
-  "from",
-  "has",
-  "in",
-  "is",
-  "it",
-  "of",
-  "on",
-  "or",
-  "that",
-  "the",
-  "to",
-  "with",
+  "a", "about", "after", "all", "an", "and", "any", "are", "as", "at", "be",
+  "been", "but", "by", "can", "could", "did", "do", "does", "doing", "even",
+  "for", "from", "get", "got", "had", "has", "have", "how", "i", "if", "in",
+  "into", "is", "it", "its", "just", "make", "me", "more", "my", "no", "not",
+  "of", "on", "or", "our", "out", "should", "so", "some", "than", "that",
+  "the", "their", "them", "then", "there", "these", "they", "this", "those",
+  "to", "up", "us", "very", "want", "was", "we", "were", "what", "when",
+  "where", "which", "who", "why", "will", "with", "would", "you", "your",
 ]);
 
 export const SEMANTIC_SEARCH_QUERY_MAX_CHARS = 240;
 export const SEMANTIC_SEARCH_DATASET: SemanticDatasetRecord[] =
   semanticSearchDataset as SemanticDatasetRecord[];
-export const SEMANTIC_SEARCH_DEFAULT_QUERY = DEFAULT_QUERY;
 
 export const SEMANTIC_SEARCH_FAQ = [
   {
@@ -103,9 +93,133 @@ export const SEMANTIC_SEARCH_FAQ = [
   },
 ] as const;
 
+/**
+ * Precomputed semantic results for the example queries.
+ *
+ * Live semantic search is paused for now (the runtime embedding fell back to a
+ * hash, which ranked everything as unrelated). These rankings were picked by
+ * hand from the dataset to show what an embedding model returns for each
+ * query; the scores are illustrative cosine similarities, not live output.
+ * `relevantIds` marks the documents that genuinely answer the query, so the
+ * page can score both searches the same way.
+ */
+export type SemanticExample = {
+  query: string;
+  /** What this example teaches, shown above the results. */
+  lesson: string;
+  relevantIds: number[];
+  semantic: { id: number; score: number; why: string }[];
+};
+
+export const SEMANTIC_SEARCH_EXAMPLES: SemanticExample[] = [
+  {
+    query: "make my app load faster",
+    lesson:
+      "Keyword search only finds documents that happen to say \"load\". The others talk about latency, caching and throughput instead of \"faster\" — semantic search links the ideas anyway.",
+    relevantIds: [30, 15, 14, 4, 62],
+    semantic: [
+      { id: 30, score: 0.74, why: "caching hot responses = faster loads" },
+      { id: 15, score: 0.71, why: "lower query latency = faster responses" },
+      { id: 14, score: 0.66, why: "higher throughput = faster under load" },
+      { id: 4, score: 0.61, why: "low-latency data store" },
+      { id: 62, score: 0.55, why: "finding the cause of slow requests" },
+    ],
+  },
+  {
+    query: "stop bots from spamming my API",
+    lesson:
+      "\"Bots\" and \"spamming\" appear nowhere in the data. Semantic search maps them to abuse, rate limiting and authentication.",
+    relevantIds: [16, 42],
+    semantic: [
+      { id: 16, score: 0.78, why: "\"abuse and burst traffic\" ≈ bot spam" },
+      { id: 42, score: 0.62, why: "authentication blocks unknown callers" },
+      { id: 23, score: 0.51, why: "general API auth and validation" },
+      { id: 65, score: 0.46, why: "protecting API keys" },
+      { id: 13, score: 0.41, why: "auth wiring in FastAPI" },
+    ],
+  },
+  {
+    query: "find answers when people word questions differently",
+    lesson:
+      "Keyword search catches the document that repeats the query's words. Semantic search also finds the ones that say the same thing in different words.",
+    relevantIds: [25, 53, 18, 36, 35],
+    semantic: [
+      { id: 25, score: 0.79, why: "\"phrase the same question differently\"" },
+      { id: 53, score: 0.73, why: "paraphrased intent" },
+      { id: 18, score: 0.7, why: "synonyms match without shared words" },
+      { id: 36, score: 0.63, why: "keyword search misses alternative wording" },
+      { id: 35, score: 0.58, why: "queries that omit exact terms" },
+    ],
+  },
+  {
+    query: "stop the chatbot from making things up",
+    lesson:
+      "\"Making things up\" is never written in the data — \"hallucination\" and \"grounding\" are. Semantic search connects them.",
+    relevantIds: [40, 5, 24, 71],
+    semantic: [
+      { id: 40, score: 0.76, why: "\"reduces hallucination\" = making things up" },
+      { id: 5, score: 0.65, why: "answers with grounded context" },
+      { id: 24, score: 0.6, why: "find the right evidence first" },
+      { id: 71, score: 0.55, why: "feed the LLM relevant context" },
+      { id: 45, score: 0.44, why: "only relevant info in the prompt" },
+    ],
+  },
+  {
+    query: "Redis",
+    lesson:
+      "Keyword search wins here: an exact name is a literal match. Semantic search drifts to a related idea (PostgreSQL) because it ranks by meaning.",
+    relevantIds: [4, 16, 30, 44, 64],
+    semantic: [
+      { id: 4, score: 0.72, why: "Redis described directly" },
+      { id: 30, score: 0.68, why: "Redis caching" },
+      { id: 44, score: 0.64, why: "Redis streams and pub-sub" },
+      { id: 16, score: 0.6, why: "Redis rate limiting" },
+      { id: 3, score: 0.5, why: "another database — related, but not Redis" },
+    ],
+  },
+];
+
+export const SEMANTIC_SEARCH_DEFAULT_QUERY = SEMANTIC_SEARCH_EXAMPLES[0].query;
+
+/** The precomputed example for this query, if it is one of the examples. */
+export function findSemanticExample(query: string): SemanticExample | undefined {
+  const normalized = query.trim().toLowerCase();
+  return SEMANTIC_SEARCH_EXAMPLES.find(
+    (example) => example.query.toLowerCase() === normalized
+  );
+}
+
 function tokenize(text: string): string[] {
   const lower = text.toLowerCase();
   return lower.match(WORD_RE) ?? [];
+}
+
+/** Very light stemming so "apis" matches "api" and "documents" matches "document". */
+function stem(token: string): string {
+  if (
+    token.length > 3 &&
+    token.endsWith("s") &&
+    !/(ss|is|us)$/.test(token)
+  ) {
+    return token.slice(0, -1);
+  }
+  return token;
+}
+
+/** Query terms keyword search actually uses (no stopwords, stemmed, unique). */
+export function keywordTerms(query: string): string[] {
+  return Array.from(
+    new Set(
+      tokenize(query)
+        .filter((term) => term.length > 1 && !STOPWORDS.has(term))
+        .map(stem)
+    )
+  );
+}
+
+/** Whether a word in a document matches one of the keyword terms. */
+export function isKeywordMatch(word: string, terms: string[]): boolean {
+  return terms.includes(stem(word.toLowerCase()));
 }
 
 function canonicalTokens(tokens: string[]): string[] {
@@ -190,20 +304,24 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return dot / (Math.sqrt(an) * Math.sqrt(bn));
 }
 
+/**
+ * Literal keyword search: a document matches a term only when it contains
+ * that exact word (after light stemming). No synonyms — that is the point of
+ * comparing it with semantic search.
+ */
 export function keywordSearch(query: string, topK = DEFAULT_TOP_K): KeywordResult[] {
-  const rawTerms = tokenize(query).filter((term) => !STOPWORDS.has(term));
-  const terms = Array.from(new Set(canonicalTokens(rawTerms)));
+  const terms = keywordTerms(query);
+  if (terms.length === 0) return [];
 
   return SEMANTIC_SEARCH_DATASET
     .map((row) => {
-      const haystack = row.text.toLowerCase();
-      const matchedTerms = terms.filter((term) => haystack.includes(term));
-      const score = matchedTerms.length;
+      const words = new Set(tokenize(row.text).map(stem));
+      const matchedTerms = terms.filter((term) => words.has(term));
       return {
         id: row.id,
         text: row.text,
         matchedTerms,
-        score,
+        score: matchedTerms.length,
       };
     })
     .filter((row) => row.score > 0)
