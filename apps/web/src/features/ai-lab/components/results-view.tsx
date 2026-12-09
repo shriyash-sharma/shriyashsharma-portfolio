@@ -87,10 +87,13 @@ function splitOverlap(
 export function ResultsView({
   result,
   onRetry,
+  afterAnswer,
 }: {
   result: RagExplorerResponse;
   /** Re-runs the pipeline with the same inputs (used when generation fails). */
   onRetry?: () => void;
+  /** Rendered right below the answer card (e.g. the run comparison). */
+  afterAnswer?: React.ReactNode;
 }) {
   const terms = questionTerms(result.query);
   const topScore = result.retrieved[0]?.score ?? 0;
@@ -197,6 +200,8 @@ export function ResultsView({
           </div>
         ) : null}
       </section>
+
+      {afterAnswer}
 
       <div className="mt-2 flex flex-col gap-1">
         <h2 className="text-[15px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
