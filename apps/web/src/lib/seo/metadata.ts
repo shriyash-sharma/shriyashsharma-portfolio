@@ -108,13 +108,13 @@ export const pageSeo = {
   aiLabVectorSearchExplorer: {
     title: "Vector Search Explorer",
     description:
-      "See how vector search ranks documents by cosine similarity, how top-k and thresholds change results, and why approximate indexes trade recall for speed.",
+      "Try vector search in your browser. See how documents get a score against your question, and why fast search can miss a good match.",
     path: "/ai-lab/vector-search-explorer",
   },
   aiLabPromptEngineeringLab: {
     title: "Prompt Engineering Lab",
     description:
-      "Compare five versions of the same prompt side by side — role, few-shot examples, output format and step-by-step reasoning — and see what each changes.",
+      "Put five versions of the same prompt side by side. See what a role, an example, a set layout or time to think does to the answer.",
     path: "/ai-lab/prompt-engineering-lab",
   },
 } as const;

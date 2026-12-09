@@ -34,7 +34,7 @@ export function PromptEngineeringLab() {
       <Panel
         icon={MessageSquareText}
         title="1. Pick a task"
-        hint="Each task is answered with five prompts. Every prompt adds one technique to the one before."
+        hint="A prompt is the message you send to the AI. Each task below is answered with five prompts. Each prompt adds one change to the one before it."
       >
         <div className="flex flex-wrap gap-1.5">
           {PROMPT_TASKS.map((item) => (
@@ -57,10 +57,10 @@ export function PromptEngineeringLab() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-[15px] font-medium text-[var(--color-foreground)]">
             {rightScore > leftScore
-              ? `“${variantLabel(right)}” does better: ${rightScore}/${total} checks vs ${leftScore}/${total}`
+              ? `“${variantLabel(right)}” scores better: ${rightScore} of ${total} checks, against ${leftScore} of ${total}`
               : rightScore < leftScore
-                ? `“${variantLabel(right)}” does worse here: ${rightScore}/${total} checks vs ${leftScore}/${total}`
-                : `Same score: ${rightScore}/${total} checks each`}
+                ? `“${variantLabel(right)}” scores worse here: ${rightScore} of ${total} checks, against ${leftScore} of ${total}`
+                : `Same score: ${rightScore} of ${total} checks each`}
           </span>
         </div>
         <p className="mt-2 text-[13px] leading-relaxed text-[var(--color-secondary)]">
@@ -87,8 +87,8 @@ export function PromptEngineeringLab() {
       {/* All techniques at a glance */}
       <Panel
         icon={ListChecks}
-        title="What each technique changed"
-        hint="Click a row to put it in column B."
+        title="What each change did"
+        hint="Click a row to show it in column B."
       >
         <ol className="flex flex-col gap-1.5">
           {PROMPT_VARIANTS.map((variant, index) => {
@@ -122,7 +122,7 @@ export function PromptEngineeringLab() {
           })}
         </ol>
         <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
-          The outputs are illustrative examples written in advance to show typical model behaviour — they are not generated live, and a real model&apos;s wording will vary.
+          These answers were written in advance to show how an AI usually responds. Nothing here is generated live, so a real AI&apos;s wording will be a bit different.
         </p>
       </Panel>
 
@@ -130,16 +130,16 @@ export function PromptEngineeringLab() {
         <article className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
           <h2 className="text-[14px] font-medium text-[var(--color-foreground)]">Rules of thumb</h2>
           <ul className="mt-2 flex flex-col gap-2 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            <li><strong className="text-[var(--color-foreground)]">Say who it&apos;s for</strong> — a role sets tone and length.</li>
-            <li><strong className="text-[var(--color-foreground)]">Show, don&apos;t describe</strong> — one good example beats a paragraph of instructions.</li>
-            <li><strong className="text-[var(--color-foreground)]">Name the format</strong> — when code reads the answer, specify every field.</li>
-            <li><strong className="text-[var(--color-foreground)]">Reason only when it helps</strong> — step-by-step helps maths and logic, and can break strict formats.</li>
+            <li><strong className="text-[var(--color-foreground)]">Say who it&apos;s for.</strong> This sets the tone and length.</li>
+            <li><strong className="text-[var(--color-foreground)]">Show an example.</strong> One good example beats a long paragraph of instructions.</li>
+            <li><strong className="text-[var(--color-foreground)]">Spell out the layout.</strong> If a program will read the answer, name every field.</li>
+            <li><strong className="text-[var(--color-foreground)]">Ask it to think only when it helps.</strong> It helps with maths and logic. It can also break a strict layout.</li>
           </ul>
         </article>
         <article className="flex flex-col rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
           <h2 className="text-[14px] font-medium text-[var(--color-foreground)]">Where this fits</h2>
           <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            In RAG, the prompt wraps the retrieved chunks with rules like &ldquo;answer only from the context&rdquo;. In agents, prompts tell the model which tools it may use and how to report results.
+            RAG is when an AI looks things up before it answers. There, the prompt holds the text it found, plus rules like &ldquo;answer only from this text&rdquo;. With agents, the prompt tells the AI which tools it can use and how to report back.
           </p>
           <Link
             href="/ai-lab/ai-agent-simulator"
@@ -190,7 +190,7 @@ function RunColumn({
       </details>
       <div className="flex flex-col gap-1.5">
         <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]">
-          Output (precomputed)
+          Answer (written in advance, not live)
         </span>
         <p className="whitespace-pre-wrap rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3 font-mono text-[12.5px] leading-relaxed text-[var(--color-foreground)]">
           {run.output}

@@ -75,25 +75,25 @@ export const VECTOR_QUERIES: VectorQuery[] = [
     text: "speed up slow database queries",
     angle: 80,
     lesson:
-      "The best answer — database indexes — sits just across a bucket border. Searching only the closest bucket misses it; searching two buckets finds it.",
+      "The best match is about database indexes. It sits just over the edge of the nearest bucket. Search one bucket and you miss it. Search two and you find it.",
   },
   {
     text: "why does AI make things up",
     angle: 215,
     lesson:
-      "All the good matches live in one bucket, so approximate search gets the same answer as exact search while checking a quarter of the documents.",
+      "All the good matches are in one bucket. So the fast search gets the same results as the full search, and it only checks a quarter of the documents.",
   },
   {
     text: "how do computers compare meaning",
     angle: 160,
     lesson:
-      "Most matches are in the closest bucket. Approximate search drops one borderline result — usually an acceptable trade for being several times faster.",
+      "Most good matches are in the nearest bucket. The fast search misses one close call. For many apps that's fine, because it saves a lot of work.",
   },
   {
     text: "stop bots from hammering the API",
     angle: 288,
     lesson:
-      "Raise the similarity threshold to see how it trims weak matches, even when top-k would allow more results.",
+      "Try raising the minimum score. Weak matches drop off the list, even when there's room for more results.",
   },
 ];
 

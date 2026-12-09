@@ -25,16 +25,16 @@ export default function PromptEngineeringLabPage() {
       <JsonLdScript
         data={[
           learningResourceJsonLd({
-            title: "Prompt Engineering Lab — Compare Prompts Side by Side",
+            title: "Prompt Engineering Lab: Compare Prompts Side by Side",
             description:
-              "Compare five versions of the same prompt — plain, with a role, with examples, with an output format and with step-by-step reasoning — and see how each technique changes the answer.",
+              "Put five versions of the same prompt side by side. See what giving the AI a role, an example, a set layout or time to think does to its answer.",
             path: "/ai-lab/prompt-engineering-lab",
             keywords: PROMPT_LAB_KEYWORDS,
           }),
           techArticleJsonLd({
-            title: "Prompt Engineering Explained — Roles, Few-shot Examples, Output Formats and Reasoning",
+            title: "Prompt Engineering Explained: Roles, Examples, Layouts and Thinking Steps",
             description:
-              "Compare five versions of the same prompt — plain, with a role, with examples, with an output format and with step-by-step reasoning — and see how each technique changes the answer.",
+              "Put five versions of the same prompt side by side. See what giving the AI a role, an example, a set layout or time to think does to its answer.",
             path: "/ai-lab/prompt-engineering-lab",
             datePublished: PUBLISHED_AT,
           }),
@@ -61,10 +61,10 @@ export default function PromptEngineeringLabPage() {
                 Prompt Engineering Lab
               </span>
               <h1 className="max-w-3xl text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--color-foreground)] sm:text-[36px]">
-                See How Small Prompt Changes Transform the Answer
+                See How Small Changes to a Prompt Change the Answer
               </h1>
               <p className="max-w-3xl text-[14.5px] leading-relaxed text-[var(--color-secondary)] sm:text-[15.5px]">
-                One task, five prompts. Each prompt adds a single technique to the last — a role, examples, an output format, step-by-step reasoning — so you can compare the answers side by side and see what each change really does.
+                Pick a task and compare five prompts. Each one adds a single change to the last, like giving the AI a role or showing it an example. Put any two side by side and you&apos;ll see what that change does.
               </p>
             </header>
 

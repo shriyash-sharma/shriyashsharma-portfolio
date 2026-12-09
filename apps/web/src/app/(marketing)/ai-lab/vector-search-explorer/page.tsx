@@ -14,7 +14,7 @@ import {
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = pageMetadata("aiLabVectorSearchExplorer", {
-  title: "Vector Search Explorer | Cosine Similarity, Top-k and Approximate Search",
+  title: "Vector Search Explorer | How Vector Search Picks Results",
 });
 
 const PUBLISHED_AT = "2026-12-09";
@@ -25,16 +25,16 @@ export default function VectorSearchExplorerPage() {
       <JsonLdScript
         data={[
           learningResourceJsonLd({
-            title: "Vector Search Explorer — Cosine Similarity, Top-k and Approximate Search",
+            title: "Vector Search Explorer: How Vector Search Picks Results",
             description:
-              "Interactive tool to see how vector search ranks documents by cosine similarity, how top-k and similarity thresholds change results, and why approximate indexes trade a little recall for a lot of speed.",
+              "Try vector search in your browser. See how each document gets a score against your question, how the number of results and a minimum score change the list, and why fast search can miss a match.",
             path: "/ai-lab/vector-search-explorer",
             keywords: VECTOR_SEARCH_KEYWORDS,
           }),
           techArticleJsonLd({
-            title: "Vector Search Explained — Cosine Similarity, Top-k, Thresholds and ANN Indexes",
+            title: "Vector Search Explained: Scores, Top-k and Fast Search",
             description:
-              "Interactive tool to see how vector search ranks documents by cosine similarity, how top-k and similarity thresholds change results, and why approximate indexes trade a little recall for a lot of speed.",
+              "Try vector search in your browser. See how each document gets a score against your question, how the number of results and a minimum score change the list, and why fast search can miss a match.",
             path: "/ai-lab/vector-search-explorer",
             datePublished: PUBLISHED_AT,
           }),
@@ -61,10 +61,10 @@ export default function VectorSearchExplorerPage() {
                 Vector Search Explorer
               </span>
               <h1 className="max-w-3xl text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--color-foreground)] sm:text-[36px]">
-                See How Vector Search Ranks Results — and Why Fast Search Sometimes Misses One
+                See How Vector Search Picks the Best Matches
               </h1>
               <p className="max-w-3xl text-[14.5px] leading-relaxed text-[var(--color-secondary)] sm:text-[15.5px]">
-                Pick a question and watch it get compared with every document vector. Then switch to approximate search to see how real vector databases go faster by checking only part of the index — and what that costs.
+                Pick a question and you&apos;ll see it compared with every document. The closest ones come out on top. Then try the fast search that real databases use. It only checks part of the collection, so it&apos;s quicker, but it can miss a good match.
               </p>
             </header>
 
