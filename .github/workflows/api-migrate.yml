@@ -1,0 +1,63 @@
+# Apply FastAPI DB migrations as soon as API changes land on main.
+# Runs in parallel with Render auto-deploy so the schema is ready when traffic hits.
+#
+# Required repository secret:
+#   PORTFOLIO_DATABASE_URL — same async Supabase URL as Render DATABASE_URL
+#   (postgresql+asyncpg://…; passwords with @ are fine)
+
+name: API migrate on deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/app/db/migrations/**"
+      - "apps/api/app/db/models/**"
+      - "apps/api/alembic.ini"
+      - "apps/api/pyproject.toml"
+      - "apps/api/uv.lock"
+      - ".github/workflows/api-migrate.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: portfolio-api-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Alembic upgrade head
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          working-directory: apps/api
+
+      - name: Sync dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Run migrations
+        env:
+          APP_ENV: production
+          DATABASE_SSL_INSECURE: "true"
+          DATABASE_URL: ${{ secrets.PORTFOLIO_DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "::error::PORTFOLIO_DATABASE_URL secret is not set."
+            echo "Add it under Settings → Secrets and variables → Actions → Secrets."
+            echo "Use the same postgresql+asyncpg:// URL as Render DATABASE_URL."
+            exit 1
+          fi
+          echo "Running alembic upgrade head…"
+          uv run alembic upgrade head
+          echo "Migrations applied."

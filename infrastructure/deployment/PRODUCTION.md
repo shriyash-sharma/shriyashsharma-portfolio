@@ -38,6 +38,12 @@ Use the repo `render.yaml` blueprint or create a **Web Service** manually:
 | Start Command | `uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 | Health Check Path | `/health/ready` |
 
+**Migrations on every API deploy (CI/CD):**
+
+1. GitHub Actions workflow [`.github/workflows/api-migrate.yml`](../../.github/workflows/api-migrate.yml) runs `alembic upgrade head` on every push to `main` that touches `apps/api` migrations/models (and via **Actions → API migrate on deploy → Run workflow**).
+2. Add repository secret **`PORTFOLIO_DATABASE_URL`** (same `postgresql+asyncpg://…` value as Render `DATABASE_URL`).
+3. Render still has `preDeployCommand: uv run alembic upgrade head`; the API also runs Alembic once on startup in production as a safety net (free tier sometimes skips preDeploy).
+
 **Environment variables** (required):
 
 | Variable | Example |

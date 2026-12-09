@@ -9,6 +9,8 @@ services:
     rootDir: apps/api
     plan: free
     healthCheckPath: /health/ready
+    # Migrations: GitHub Actions (api-migrate.yml) on push to main + preDeploy here
+    # + startup alembic in app lifespan (Render free may skip preDeploy).
     buildCommand: pip install uv && uv sync --frozen --no-dev --group local-embeddings
     preDeployCommand: uv run alembic upgrade head
     startCommand: uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT
