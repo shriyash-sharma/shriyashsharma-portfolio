@@ -105,6 +105,12 @@ export const pageSeo = {
       "Explore embeddings and semantic similarity with vector-space clusters and nearest-neighbor comparisons, and see how they power RAG.",
     path: "/ai-lab/embedding-visualizer",
   },
+  aiLabVectorSearchExplorer: {
+    title: "Vector Search Explorer",
+    description:
+      "See how vector search ranks documents by cosine similarity, how top-k and thresholds change results, and why approximate indexes trade recall for speed.",
+    path: "/ai-lab/vector-search-explorer",
+  },
 } as const;
 
 export type PageSeoKey = keyof typeof pageSeo;

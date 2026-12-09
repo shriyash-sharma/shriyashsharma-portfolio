@@ -10,3 +10,4 @@ export { SemanticSearchSeoContent } from "./components/semantic-search-seo-conte
 export { EmbeddingVisualizer } from "./components/embedding-visualizer";
 export { EmbeddingSeoContent } from "./components/embedding-seo-content";
 export { StepCard, StepConnector } from "./components/step-card";
+export { VectorSearchExplorer } from "./components/vector-search-explorer";
