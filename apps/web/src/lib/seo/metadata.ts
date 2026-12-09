@@ -78,31 +78,31 @@ export const pageSeo = {
   aiLab: {
     title: "AI Lab",
     description:
-      "Learn RAG, embeddings, and vector search interactively in Shriyash Sharma's AI Lab: hands-on tools that explain modern AI system architecture.",
+      "Free, hands-on tools that show how AI chatbots, AI search and agents work, in plain language. Try RAG, embeddings and vector search in your browser.",
     path: "/ai-lab",
   },
   aiLabRagExplorer: {
     title: "RAG Explorer",
     description:
-      "Interactive RAG tutorial: visualize chunking, embeddings, vector search, retrieval, and grounded answer generation step by step.",
+      "Watch an AI look things up before it answers. Follow each step of RAG, from cutting a document into pieces to an answer that shows its sources.",
     path: "/ai-lab/rag-explorer",
   },
   aiLabContextWindowVisualizer: {
     title: "Context Window Visualizer",
     description:
-      "Estimate tokens, compare LLM context limits, and simulate truncation to see why RAG is needed for large documents.",
+      "See how much text an AI model can read at once, count tokens, and watch what gets cut off when a document is too long.",
     path: "/ai-lab/context-window-visualizer",
   },
   aiLabSemanticSearchPlayground: {
     title: "Semantic Search Playground",
     description:
-      "Compare keyword matching with embeddings and cosine similarity, and see how retrieval works in modern RAG systems.",
+      "Run two searches side by side: one that matches your exact words and one that matches your meaning. See why AI search finds more.",
     path: "/ai-lab/semantic-search-playground",
   },
   aiLabEmbeddingVisualizer: {
     title: "Embedding Visualizer",
     description:
-      "Explore embeddings and semantic similarity with vector-space clusters and nearest-neighbor comparisons, and see how they power RAG.",
+      "See how AI turns words into numbers and places them on a map of meaning, so similar ideas sit close together.",
     path: "/ai-lab/embedding-visualizer",
   },
   aiLabVectorSearchExplorer: {
