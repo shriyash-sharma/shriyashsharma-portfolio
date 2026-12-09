@@ -8,7 +8,7 @@ user-supplied text and returns every intermediate step for visualization.
 from fastapi import APIRouter, Depends, Request
 
 from app.api.dependencies.rate_limit import (
-    enforce_assistant_rate_limit,
+    enforce_ai_lab_rate_limit,
     get_client_ip,
 )
 from app.schemas.ai_lab import RagExplorerRequest, RagExplorerResponse
@@ -21,6 +21,6 @@ router = APIRouter(prefix="/ai-lab", tags=["ai-lab"])
 async def rag_explorer(
     payload: RagExplorerRequest,
     request: Request,
-    _: None = Depends(enforce_assistant_rate_limit),
+    _: None = Depends(enforce_ai_lab_rate_limit),
 ) -> RagExplorerResponse:
     return await run_rag_explorer(payload, client_ip=get_client_ip(request))
