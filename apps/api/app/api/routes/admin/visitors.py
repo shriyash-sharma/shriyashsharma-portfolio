@@ -2,7 +2,8 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy.exc import ProgrammingError
 
 from app.api.dependencies.auth import CurrentAdminUser
 from app.api.dependencies.database import DbSessionDep
@@ -22,11 +23,20 @@ async def website_visitors(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> WebsiteVisitorPresenceReport:
-    return await presence_report(
-        session,
-        start=start,
-        end=end,
-        search=search,
-        skip=skip,
-        limit=limit,
-    )
+    try:
+        return await presence_report(
+            session,
+            start=start,
+            end=end,
+            search=search,
+            skip=skip,
+            limit=limit,
+        )
+    except ProgrammingError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Visitor analytics table is not ready yet. "
+                "Wait for the API redeploy (migrations) and retry."
+            ),
+        ) from exc

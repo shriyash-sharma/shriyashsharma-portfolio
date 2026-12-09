@@ -77,10 +77,22 @@ export function VisitorAnalysis() {
       const res = await fetch(`/api/dashboard/visitors?${params}`, {
         cache: "no-store",
       });
+      const payload = (await res.json().catch(() => null)) as
+        | VisitorReport
+        | { detail?: string; error?: string }
+        | null;
       if (!res.ok) {
-        throw new Error(`Failed to load visitors (${res.status})`);
+        const detail =
+          payload && typeof payload === "object"
+            ? ("detail" in payload && typeof payload.detail === "string"
+                ? payload.detail
+                : "error" in payload && typeof payload.error === "string"
+                  ? payload.error
+                  : null)
+            : null;
+        throw new Error(detail || `Failed to load visitors (${res.status})`);
       }
-      setReport((await res.json()) as VisitorReport);
+      setReport(payload as VisitorReport);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load visitors");
     } finally {
