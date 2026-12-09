@@ -31,6 +31,7 @@ type VisitorReport = {
     top_cities: CountItem[];
     top_landing_sources: CountItem[];
     top_device_types: CountItem[];
+    top_pages: CountItem[];
   };
   items: VisitorRow[];
   total: number;
@@ -151,6 +152,19 @@ export function VisitorAnalysis() {
         </button>
       </form>
 
+      {summary && summary.top_pages?.length > 0 ? (
+        <div className="grid gap-2">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
+            Pages landed on
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {summary.top_pages.slice(0, 8).map((item) => (
+              <Pill key={item.name} label={`${item.name} (${item.count})`} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {summary && summary.top_landing_sources.length > 0 ? (
         <div className="grid gap-2">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
@@ -215,7 +229,9 @@ export function VisitorAnalysis() {
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {row.ip_address ? <Pill label={row.ip_address} /> : null}
-                {row.page_path ? <Pill label={row.page_path} /> : null}
+                {row.page_path ? (
+                  <Pill label={`Landed on: ${row.page_path}`} />
+                ) : null}
                 {row.landing_source ? (
                   <Pill label={`Landed via: ${row.landing_source}`} />
                 ) : null}

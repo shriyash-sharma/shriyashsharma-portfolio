@@ -4,10 +4,27 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const PRESENCE_KEY = "ss_visitor_presence_sent_v1";
+const LANDING_PATH_KEY = "ss_visitor_landing_path_v1";
 const PRESENCE_DWELL_MS = 2000;
 
+/** First page of this tab session (frozen so client navigations don't rewrite it). */
+function freezeLandingPath(): string {
+  const current = `${window.location.pathname || "/"}${window.location.search || ""}`.slice(
+    0,
+    512
+  );
+  try {
+    const existing = sessionStorage.getItem(LANDING_PATH_KEY);
+    if (existing) return existing.slice(0, 512);
+    sessionStorage.setItem(LANDING_PATH_KEY, current);
+  } catch {
+    /* private mode */
+  }
+  return current;
+}
+
 function collectLandingAttribution() {
-  const path = window.location.pathname || "/";
+  const path = freezeLandingPath();
   const referrer = document.referrer || undefined;
   const locale = navigator.language || undefined;
   const params = new URLSearchParams(window.location.search);
@@ -76,6 +93,7 @@ export function VisitorPresenceTracker() {
   useEffect(() => {
     if (!pathname) return;
     if (pathname.startsWith("/dashboard") || pathname === "/login") return;
+    freezeLandingPath();
 
     let cancelled = false;
     let waitingForVisible = false;
