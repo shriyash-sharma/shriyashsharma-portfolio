@@ -17,6 +17,7 @@ const dashboardNavItems = [
   { label: "Content", href: "/dashboard/content", shortLabel: "Content" },
   { label: "New Entry", href: "/dashboard/content/new", shortLabel: "New" },
   { label: "Media", href: "/dashboard/media", shortLabel: "Media" },
+  { label: "Analysis", href: "/dashboard/analysis", shortLabel: "Analysis" },
 ];
 
 function isNavItemActive(pathname: string, href: string) {

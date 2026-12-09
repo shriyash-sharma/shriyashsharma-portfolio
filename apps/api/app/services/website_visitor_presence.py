@@ -1,0 +1,352 @@
+"""Record and summarise public-site visitor presence."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.website_visitor_presence import WebsiteVisitorPresence
+from app.db.session import AsyncSessionLocal
+from app.schemas.website_visitor import (
+    WebsiteVisitorCountItem,
+    WebsiteVisitorPresenceItem,
+    WebsiteVisitorPresenceReport,
+    WebsiteVisitorPresenceSummary,
+)
+from app.services.ip_geo import lookup_ip, public_ip, text_field
+from app.services.visitor_device import parse_visitor_device
+
+logger = logging.getLogger(__name__)
+
+_IST = ZoneInfo("Asia/Kolkata")
+_BACKGROUND_BATCH = 20
+_background_lock = asyncio.Lock()
+
+_BOT_UA_FRAGMENTS = (
+    "%bot%",
+    "%crawl%",
+    "%spider%",
+    "%meta-webindexer%",
+    "%facebookexternalhit%",
+    "%meta-external%",
+    "%bytespider%",
+    "%semrush%",
+    "%ahrefs%",
+    "%python-requests%",
+    "%python-httpx%",
+)
+_META_IP_PREFIXES = (
+    "173.252.%",
+    "157.240.%",
+    "69.171.%",
+    "69.63.%",
+    "31.13.%",
+    "66.220.%",
+    "185.60.%",
+    "204.15.%",
+    "57.144.%",
+)
+
+
+def _human_only_clauses():
+    ua = WebsiteVisitorPresence.user_agent
+    ip = WebsiteVisitorPresence.ip_address
+    not_bot_ua = [~ua.ilike(fragment) for fragment in _BOT_UA_FRAGMENTS]
+    has_ua = ua.is_not(None) & (ua != "")
+    not_meta_ip = [~ip.like(prefix) for prefix in _META_IP_PREFIXES]
+    return [has_ua, *not_bot_ua, *not_meta_ip]
+
+
+def _ist_day_bounds(start: date | None, end: date | None):
+    lo = datetime.combine(start, datetime.min.time(), tzinfo=_IST) if start else None
+    hi = (
+        datetime.combine(end + timedelta(days=1), datetime.min.time(), tzinfo=_IST)
+        if end
+        else None
+    )
+    return lo, hi
+
+
+async def record_presence(
+    db: AsyncSession,
+    *,
+    ip: str | None,
+    user_agent: str | None,
+    page_path: str | None,
+    referrer: str | None,
+    locale: str | None,
+    landing_source: str | None = None,
+    nav_type: str | None = None,
+) -> WebsiteVisitorPresence:
+    device = parse_visitor_device(user_agent)
+    row = WebsiteVisitorPresence(
+        ip_address=(ip or None) and ip[:64],
+        user_agent=(user_agent or None) and user_agent[:512],
+        page_path=(page_path or None) and page_path[:512],
+        referrer=(referrer or None) and referrer[:512],
+        landing_source=(landing_source or None) and landing_source[:256],
+        nav_type=(nav_type or None) and nav_type[:32],
+        device_type=device["device_type"],
+        device_os=(device["device_os"] or None) and device["device_os"][:64],
+        device_browser=(device["device_browser"] or None)
+        and device["device_browser"][:64],
+        locale=(locale or None) and locale[:32],
+    )
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    return row
+
+
+async def _resolve_row(row: WebsiteVisitorPresence) -> bool:
+    if row.ip_lookup_at is not None:
+        return False
+    now = datetime.now(UTC)
+    ip = public_ip(row.ip_address)
+    data = await lookup_ip(ip) if ip else None
+    if data is not None:
+        row.ip_city = text_field(data, "city")
+        row.ip_region = text_field(data, "region")
+        row.ip_country = text_field(data, "country_name")
+    if data is not None or ip is None:
+        row.ip_lookup_at = now
+        return True
+    return False
+
+
+async def resolve_pending_presences() -> None:
+    if _background_lock.locked():
+        return
+    async with _background_lock:
+        try:
+            async with AsyncSessionLocal() as db:
+                rows = (
+                    await db.scalars(
+                        select(WebsiteVisitorPresence)
+                        .where(WebsiteVisitorPresence.ip_lookup_at.is_(None))
+                        .order_by(WebsiteVisitorPresence.created_at.desc())
+                        .limit(_BACKGROUND_BATCH)
+                    )
+                ).all()
+                changed = False
+                for row in rows:
+                    if await _resolve_row(row):
+                        changed = True
+                if changed:
+                    await db.commit()
+        except Exception:
+            logger.exception("Website visitor presence geo resolve failed")
+
+
+def _place(row: WebsiteVisitorPresence) -> str | None:
+    parts = [p for p in (row.ip_city, row.ip_region, row.ip_country) if p]
+    return ", ".join(dict.fromkeys(parts)) or None
+
+
+def _fill_device_from_ua(row: WebsiteVisitorPresence) -> bool:
+    if row.device_type and row.device_os and row.device_browser:
+        return False
+    if not row.user_agent:
+        return False
+    device = parse_visitor_device(row.user_agent)
+    changed = False
+    if not row.device_type and device["device_type"]:
+        row.device_type = device["device_type"]
+        changed = True
+    if not row.device_os and device["device_os"]:
+        row.device_os = device["device_os"][:64]
+        changed = True
+    if not row.device_browser and device["device_browser"]:
+        row.device_browser = device["device_browser"][:64]
+        changed = True
+    return changed
+
+
+async def _top_counts(
+    db: AsyncSession,
+    column,
+    *,
+    clauses: list,
+    limit: int = 10,
+) -> list[WebsiteVisitorCountItem]:
+    result = await db.execute(
+        select(column, func.count())
+        .where(*clauses, column.is_not(None), column != "")
+        .group_by(column)
+        .order_by(func.count().desc())
+        .limit(limit)
+    )
+    return [
+        WebsiteVisitorCountItem(name=str(name), count=int(count))
+        for name, count in result.all()
+    ]
+
+
+async def presence_report(
+    db: AsyncSession,
+    *,
+    start: date | None = None,
+    end: date | None = None,
+    search: str | None = None,
+    skip: int = 0,
+    limit: int = 50,
+) -> WebsiteVisitorPresenceReport:
+    pending = (
+        await db.scalars(
+            select(WebsiteVisitorPresence)
+            .where(WebsiteVisitorPresence.ip_lookup_at.is_(None))
+            .order_by(WebsiteVisitorPresence.created_at.desc())
+            .limit(25)
+        )
+    ).all()
+    for row in pending:
+        await _resolve_row(row)
+
+    needs_device = (
+        await db.scalars(
+            select(WebsiteVisitorPresence)
+            .where(
+                WebsiteVisitorPresence.user_agent.is_not(None),
+                WebsiteVisitorPresence.device_type.is_(None),
+            )
+            .order_by(WebsiteVisitorPresence.created_at.desc())
+            .limit(50)
+        )
+    ).all()
+    device_changed = False
+    for row in needs_device:
+        if _fill_device_from_ua(row):
+            device_changed = True
+    if pending or device_changed:
+        await db.commit()
+
+    lo, hi = _ist_day_bounds(start, end)
+    base_clauses = [*_human_only_clauses()]
+    if lo is not None:
+        base_clauses.append(WebsiteVisitorPresence.created_at >= lo)
+    if hi is not None:
+        base_clauses.append(WebsiteVisitorPresence.created_at < hi)
+    if search and search.strip():
+        q = f"%{search.strip()}%"
+        base_clauses.append(
+            or_(
+                WebsiteVisitorPresence.ip_city.ilike(q),
+                WebsiteVisitorPresence.ip_region.ilike(q),
+                WebsiteVisitorPresence.ip_country.ilike(q),
+                WebsiteVisitorPresence.ip_address.ilike(q),
+                WebsiteVisitorPresence.page_path.ilike(q),
+                WebsiteVisitorPresence.landing_source.ilike(q),
+                WebsiteVisitorPresence.device_type.ilike(q),
+                WebsiteVisitorPresence.device_os.ilike(q),
+                WebsiteVisitorPresence.device_browser.ilike(q),
+            )
+        )
+
+    total = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(WebsiteVisitorPresence)
+            .where(*base_clauses)
+        )
+        or 0
+    )
+    unique_ips = int(
+        await db.scalar(
+            select(func.count(func.distinct(WebsiteVisitorPresence.ip_address))).where(
+                *base_clauses,
+                WebsiteVisitorPresence.ip_address.is_not(None),
+            )
+        )
+        or 0
+    )
+
+    today = datetime.now(_IST).date()
+    today_lo, today_hi = _ist_day_bounds(today, today)
+    week_lo, _ = _ist_day_bounds(today - timedelta(days=6), today)
+    human = _human_only_clauses()
+    today_count = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(WebsiteVisitorPresence)
+            .where(
+                WebsiteVisitorPresence.created_at >= today_lo,
+                WebsiteVisitorPresence.created_at < today_hi,
+                *human,
+            )
+        )
+        or 0
+    )
+    last_7d_count = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(WebsiteVisitorPresence)
+            .where(WebsiteVisitorPresence.created_at >= week_lo, *human)
+        )
+        or 0
+    )
+
+    top_countries = await _top_counts(
+        db, WebsiteVisitorPresence.ip_country, clauses=base_clauses
+    )
+    top_cities = await _top_counts(
+        db, WebsiteVisitorPresence.ip_city, clauses=base_clauses
+    )
+    top_landing_sources = await _top_counts(
+        db, WebsiteVisitorPresence.landing_source, clauses=base_clauses
+    )
+    top_device_types = await _top_counts(
+        db, WebsiteVisitorPresence.device_type, clauses=base_clauses
+    )
+
+    rows = (
+        await db.scalars(
+            select(WebsiteVisitorPresence)
+            .where(*base_clauses)
+            .order_by(WebsiteVisitorPresence.created_at.desc())
+            .offset(skip)
+            .limit(limit)
+        )
+    ).all()
+
+    items = [
+        WebsiteVisitorPresenceItem(
+            id=row.id,
+            ip_address=row.ip_address,
+            place=_place(row),
+            ip_city=row.ip_city,
+            ip_region=row.ip_region,
+            ip_country=row.ip_country,
+            page_path=row.page_path,
+            referrer=row.referrer,
+            landing_source=row.landing_source,
+            nav_type=row.nav_type,
+            device_type=row.device_type,
+            device_os=row.device_os,
+            device_browser=row.device_browser,
+            locale=row.locale,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+
+    return WebsiteVisitorPresenceReport(
+        summary=WebsiteVisitorPresenceSummary(
+            total=total,
+            unique_ips=unique_ips,
+            today_count=today_count,
+            last_7d_count=last_7d_count,
+            top_countries=top_countries,
+            top_cities=top_cities,
+            top_landing_sources=top_landing_sources,
+            top_device_types=top_device_types,
+        ),
+        items=items,
+        total=total,
+        skip=skip,
+        limit=limit,
+    )

@@ -5,6 +5,7 @@ from app.db.models.knowledge import (
     KnowledgeDocument,
     KnowledgeSourceType,
 )
+from app.db.models.website_visitor_presence import WebsiteVisitorPresence
 
 __all__ = [
     "AdminUser",
@@ -14,4 +15,5 @@ __all__ = [
     "KnowledgeChunk",
     "KnowledgeDocument",
     "KnowledgeSourceType",
+    "WebsiteVisitorPresence",
 ]

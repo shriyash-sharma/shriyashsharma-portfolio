@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppChrome } from "@/components/layout/app-chrome";
 import { AnalyticsPageTracker } from "@/components/analytics/analytics-page-tracker";
+import { VisitorPresenceTracker } from "@/components/analytics/visitor-presence-tracker";
 import { DocumentLocaleSync } from "@/components/layout/document-locale-sync";
 import { SkipLink } from "@/components/layout/skip-link";
 import { localeConfigs } from "@/lib/i18n/config";
@@ -68,6 +69,7 @@ export default async function RootLayout({
           }}
         />
         <AnalyticsPageTracker />
+        <VisitorPresenceTracker />
         <DocumentLocaleSync />
         <SkipLink />
         <AppChrome showBlog={showBlog}>{children}</AppChrome>
