@@ -117,6 +117,12 @@ export const pageSeo = {
       "Put five versions of the same prompt side by side. See what a role, an example, a set layout or time to think does to the answer.",
     path: "/ai-lab/prompt-engineering-lab",
   },
+  aiLabAgentSimulator: {
+    title: "AI Agent Simulator",
+    description:
+      "Step through an AI agent as it plans, uses tools, fixes a mistake and answers. A scripted demo that runs in your browser.",
+    path: "/ai-lab/ai-agent-simulator",
+  },
 } as const;
 
 export type PageSeoKey = keyof typeof pageSeo;

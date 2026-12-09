@@ -12,3 +12,4 @@ export { EmbeddingSeoContent } from "./components/embedding-seo-content";
 export { StepCard, StepConnector } from "./components/step-card";
 export { VectorSearchExplorer } from "./components/vector-search-explorer";
 export { PromptEngineeringLab } from "./components/prompt-engineering-lab";
+export { AiAgentSimulator } from "./components/ai-agent-simulator";
