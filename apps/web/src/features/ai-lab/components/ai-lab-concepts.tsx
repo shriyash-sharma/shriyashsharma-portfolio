@@ -9,35 +9,34 @@ type Concept = {
 };
 
 /**
- * Concise, server-rendered educational overview for the AI Lab landing page.
- * Intentionally high-level and uniquely worded — the in-depth explanations live
- * on the RAG Explorer page. This adds crawlable, GEO-friendly content to the hub
- * while linking through to the interactive deep dive.
+ * Short, server-rendered overview for the AI Lab landing page, written for
+ * complete beginners. Each block links to a tool or an explainer that goes
+ * deeper. It also gives search engines crawlable text on the hub.
  */
 const CONCEPTS: Concept[] = [
   {
     title: "What is RAG?",
-    body: "Retrieval-Augmented Generation (RAG) pairs a search system with a language model. Instead of answering only from memorized training data, the model first retrieves relevant passages from a knowledge source and answers from that evidence — keeping responses current, accurate, and traceable.",
+    body: "RAG stands for retrieval-augmented generation. In plain words: before the AI answers, it searches a set of documents you trust and reads the best matches. Then it answers from those, instead of from memory. That makes answers more accurate and lets the AI show where each fact came from.",
     href: "/ai-lab/rag-explorer",
-    linkLabel: "Run the RAG Explorer",
+    linkLabel: "Watch it happen in the RAG Explorer",
   },
   {
     title: "What are embeddings?",
-    body: "An embedding turns text into a vector of numbers that captures meaning. Texts with similar meaning get similar vectors, which is why embeddings power semantic search: they match ideas rather than exact keywords, finding the right passage even when the wording is different.",
-    href: "/ai-lab/embedding-visualizer",
-    linkLabel: "Explore the Embedding Visualizer",
+    body: "An embedding is a list of numbers that stands for the meaning of a piece of text. Texts that mean similar things get similar numbers. That is how a computer can tell that “cheap flights” and “low-cost airfare” are about the same thing.",
+    href: "/ai-lab/learn/what-are-embeddings",
+    linkLabel: "Read: what are embeddings?",
   },
   {
-    title: "How vector search works",
-    body: "Vector search ranks stored vectors by how close they are to a query vector, usually with cosine similarity. A vector database compares the question against every chunk and returns the closest matches in milliseconds — the retrieval step that makes real-time RAG possible.",
+    title: "How AI search finds matches",
+    body: "AI search turns your question into numbers too, then looks for the documents whose numbers are closest. The usual closeness score is called cosine similarity. A score near 1 means a close match. Near 0 means unrelated.",
     href: "/ai-lab/semantic-search-playground",
     linkLabel: "Try the Semantic Search Playground",
   },
   {
-    title: "How AI assistants use retrieval",
-    body: "A production assistant ingests documents ahead of time — chunking, embedding, and storing them. At query time it embeds your question, retrieves the most relevant chunks, and builds a grounded prompt so the model answers from real sources instead of guessing.",
+    title: "Why AI can’t just read everything",
+    body: "Every model has a limit on how much text it can read in one go, called the context window. It is counted in tokens, which are small pieces of text, about three quarters of a word on average. Send too much and some of it gets cut. Searching first keeps the AI’s reading short and on topic.",
     href: "/ai-lab/context-window-visualizer",
-    linkLabel: "See context window limits",
+    linkLabel: "See the limit in the Context Window Visualizer",
   },
 ];
 
@@ -49,36 +48,28 @@ export function AiLabConcepts() {
     >
       <header className="flex max-w-3xl flex-col gap-2">
         <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
-          Concepts you&apos;ll explore
+          The ideas behind the tools
         </span>
         <h2
           id="ai-lab-concepts-heading"
           className="text-[24px] font-medium tracking-[-0.015em] text-[var(--color-foreground)] sm:text-[28px]"
         >
-          The ideas behind modern AI systems
+          How AI chatbots find and use information
         </h2>
         <p className="text-[14px] leading-relaxed text-[var(--color-secondary)]">
-          A quick primer on the building blocks these tools make tangible. Go
-          deeper with the{" "}
+          A short, plain-language summary of what the tools above show. For more, see the{" "}
           <Link
-            href="/ai-lab/rag-explorer"
+            href="/ai-lab/learn"
             className="font-medium text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4 transition-colors hover:decoration-current"
           >
-            RAG Explorer
-          </Link>
-          ,{" "}
+            explainers
+          </Link>{" "}
+          or the{" "}
           <Link
-            href="/ai-lab/embedding-visualizer"
+            href="/ai-lab/glossary"
             className="font-medium text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4 transition-colors hover:decoration-current"
           >
-            Embedding Visualizer
-          </Link>
-          , and other experiments below. Long-form reading lives in the{" "}
-          <Link
-            href="/blog"
-            className="font-medium text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4 transition-colors hover:decoration-current"
-          >
-            blog
+            glossary
           </Link>
           .
         </p>
@@ -110,7 +101,7 @@ export function AiLabConcepts() {
         href="/ai-lab/rag-explorer"
         className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[var(--color-foreground)] opacity-80 transition-opacity hover:opacity-100"
       >
-        See it run step by step in the RAG Explorer
+        See it all work together in the RAG Explorer
         <ArrowRight size={14} />
       </Link>
     </section>
