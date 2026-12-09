@@ -518,12 +518,28 @@ async def _generate_answer(user_prompt: str) -> AnswerView:
             temperature=settings.llm_temperature,
             max_tokens=settings.llm_max_tokens,
         )
-    except Exception:
+    except Exception as exc:
         logger.exception("RAG Explorer LLM completion failed")
+        detail = str(exc).lower()
+        model_hint = ""
+        if any(
+            token in detail
+            for token in (
+                "decommissioned",
+                "model_not_found",
+                "does not exist",
+                "not available",
+                "invalid model",
+            )
+        ):
+            model_hint = (
+                f" The configured model ({llm.model}) is not available on "
+                f"{llm.name}; update LLM_MODEL to a current Groq model ID."
+            )
         return AnswerView(
             text=(
                 "Retrieval and prompt construction succeeded, but the model "
-                "call failed. Please try again in a moment."
+                f"call failed.{model_hint} Please try again in a moment."
             ),
             provider=llm.name,
             model=llm.model,
