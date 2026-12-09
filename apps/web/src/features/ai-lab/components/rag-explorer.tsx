@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { FileText, MessageCircleQuestion, RotateCcw, Sparkles } from "lucide-react";
+import {
+  FileText,
+  MessageCircleQuestion,
+  RotateCcw,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
@@ -40,7 +46,7 @@ export function RagExplorer({
   maxContentChars?: number;
 }) {
   const sampleContent = React.useMemo(
-    () => RAG_EXPLORER_SAMPLE_CONTENT.trim().slice(0, maxContentChars),
+    () => fitSampleToLimit(RAG_EXPLORER_SAMPLE_CONTENT, maxContentChars),
     [maxContentChars]
   );
 
@@ -79,11 +85,16 @@ export function RagExplorer({
     return () => window.clearInterval(timer);
   }, [status]);
 
-  // On small screens the results sit below the form, so bring them into view.
+  // Bring the results into view when a run starts, finishes or fails, on
+  // every screen size. Skipped when they are already comfortably on screen.
   React.useEffect(() => {
-    if (status !== "done" && status !== "loading") return;
-    if (!window.matchMedia("(max-width: 1023px)").matches) return;
-    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (status === "idle") return;
+    const element = resultsRef.current;
+    if (!element) return;
+    const top = element.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.5) {
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, [status]);
 
   const trimmedContentLength = content.trim().length;
@@ -95,7 +106,7 @@ export function RagExplorer({
       : trimmedContentLength < MIN_CONTENT_CHARS
         ? `Add at least ${MIN_CONTENT_CHARS} characters of content, or click "Load sample".`
         : trimmedQuestionLength < MIN_QUESTION_CHARS
-          ? "Type a question, or pick one of the examples above."
+          ? "Type a question, or pick one of the examples."
           : null;
 
   const canSubmit =
@@ -119,8 +130,12 @@ export function RagExplorer({
     [maxContentChars, showToast]
   );
 
-  async function handleRun(event: React.FormEvent) {
+  function handleRun(event: React.FormEvent) {
     event.preventDefault();
+    void runPipeline();
+  }
+
+  async function runPipeline() {
     if (!canSubmit) return;
 
     setLoadingStage(0);
@@ -189,165 +204,182 @@ export function RagExplorer({
   const loadingMessage =
     RAG_PIPELINE_STAGES[loadingStage]?.runningMessage ?? "Working…";
 
-  return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
-      {/* Left: inputs (sticky on desktop) */}
-      <div className="lg:sticky lg:top-20 lg:h-fit">
-        <form onSubmit={handleRun} className="flex flex-col gap-4">
-          <Panel
-            icon={FileText}
-            title="Input content"
-            hint="Paste documentation, a blog article, an architecture note, or any technical text. A sample is loaded for you."
-            action={
-              <div className="flex items-center gap-2">
-                <MiniButton onClick={() => setContent(sampleContent)}>
-                  Load sample
-                </MiniButton>
-                <MiniButton onClick={() => setContent("")}>
-                  <RotateCcw size={11} />
-                  Clear
-                </MiniButton>
-              </div>
-            }
-          >
-            <textarea
-              value={content}
-              onPaste={handleContentPaste}
-              onChange={(event) => {
-                const nextValue = event.target.value;
-                const isOverLimit = nextValue.length > maxContentChars;
-                if (isOverLimit && !contentLimitToastShownRef.current) {
-                  showToast(
-                    `Content limit is ${maxContentChars} characters.`
-                  );
-                  contentLimitToastShownRef.current = true;
-                }
-                if (!isOverLimit) {
-                  contentLimitToastShownRef.current = false;
-                }
-                setContent(nextValue.slice(0, maxContentChars));
-              }}
-              maxLength={maxContentChars}
-              placeholder="Paste the text you want to ask questions about…"
-              spellCheck={false}
+  const questionPanel = (
+    <Panel
+      icon={MessageCircleQuestion}
+      title="1. Ask a question"
+      hint="Ask something the text below can answer. Press Enter to run."
+    >
+      <textarea
+        value={question}
+        onChange={(event) => setQuestion(event.target.value)}
+        onKeyDown={handleQuestionKeyDown}
+        placeholder="e.g. Why does RAG reduce hallucinations?"
+        spellCheck={false}
+        rows={2}
+        className={cn(
+          "w-full resize-y rounded-lg border border-[var(--color-border)]",
+          "bg-[var(--color-background)] p-3.5 text-[13.5px] leading-relaxed",
+          "text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]",
+          "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
+        )}
+      />
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]">
+          Or try an example
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {RAG_EXPLORER_EXAMPLE_QUESTIONS.map((example) => (
+            <button
+              key={example}
+              type="button"
+              onClick={() => setQuestion(example)}
+              aria-pressed={question === example}
               className={cn(
-                "h-72 w-full resize-y rounded-lg border border-[var(--color-border)] lg:h-80",
-                "bg-[var(--color-background)] p-3.5 font-mono text-[12.5px] leading-relaxed",
-                "text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]",
-                "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
+                "rounded-full border px-2.5 py-1 text-[12px] transition-colors",
+                question === example
+                  ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
+                  : "border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
               )}
-            />
-            <div className="flex items-center justify-between text-[11.5px] text-[var(--color-muted)]">
-              <span>
-                {content.trim().split(/\s+/).filter(Boolean).length} words
-              </span>
-              <span>
-                {trimmedContentLength}/{maxContentChars} characters
-              </span>
-            </div>
-          </Panel>
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+      </div>
 
-          <Panel
-            icon={MessageCircleQuestion}
-            title="Your question"
-            hint="Ask something answerable from the content above. Press Enter to run."
+      <Button type="submit" disabled={!canSubmit} className="w-full" size="lg">
+        <Sparkles size={15} />
+        {status === "loading" ? "Running pipeline…" : "Run RAG pipeline"}
+      </Button>
+      {disabledReason ? (
+        <p
+          className="-mt-1 text-[12px] leading-relaxed text-[var(--color-secondary)]"
+          aria-live="polite"
+        >
+          {disabledReason}
+        </p>
+      ) : null}
+    </Panel>
+  );
+
+  const contentPanel = (
+    <Panel
+      icon={FileText}
+      title="2. Your text"
+      hint="The document RAG searches. A sample guide is loaded — or paste your own docs, an article or notes."
+      action={
+        <div className="flex items-center gap-2">
+          <MiniButton onClick={() => setContent(sampleContent)}>
+            Load sample
+          </MiniButton>
+          <MiniButton onClick={() => setContent("")}>
+            <RotateCcw size={11} />
+            Clear
+          </MiniButton>
+        </div>
+      }
+    >
+      <textarea
+        value={content}
+        onPaste={handleContentPaste}
+        onChange={(event) => {
+          const nextValue = event.target.value;
+          const isOverLimit = nextValue.length > maxContentChars;
+          if (isOverLimit && !contentLimitToastShownRef.current) {
+            showToast(`Content limit is ${maxContentChars} characters.`);
+            contentLimitToastShownRef.current = true;
+          }
+          if (!isOverLimit) {
+            contentLimitToastShownRef.current = false;
+          }
+          setContent(nextValue.slice(0, maxContentChars));
+        }}
+        maxLength={maxContentChars}
+        placeholder="Paste the text you want to ask questions about…"
+        spellCheck={false}
+        className={cn(
+          "h-56 w-full resize-y rounded-lg border border-[var(--color-border)] lg:h-64",
+          "bg-[var(--color-background)] p-3.5 font-mono text-[12.5px] leading-relaxed",
+          "text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]",
+          "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
+        )}
+      />
+      <div className="flex items-center justify-between text-[12px] text-[var(--color-muted)]">
+        <span>
+          {content.trim().split(/\s+/).filter(Boolean).length.toLocaleString()} words
+        </span>
+        <span>
+          {trimmedContentLength.toLocaleString()} / {maxContentChars.toLocaleString()} characters
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="chunk-size"
+            className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]"
           >
-            <textarea
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              onKeyDown={handleQuestionKeyDown}
-              placeholder="e.g. Why does RAG reduce hallucinations?"
-              spellCheck={false}
-              className={cn(
-                "h-24 w-full resize-y rounded-lg border border-[var(--color-border)]",
-                "bg-[var(--color-background)] p-3.5 text-[13px] leading-relaxed",
-                "text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]",
-                "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
-              )}
-            />
-
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
-                Try examples
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {RAG_EXPLORER_EXAMPLE_QUESTIONS.map((example) => (
-                  <button
-                    key={example}
-                    type="button"
-                    onClick={() => setQuestion(example)}
-                    className={cn(
-                      "rounded-full border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 py-1 text-[11.5px]",
-                      "text-[var(--color-secondary)] transition-colors",
-                      "hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
-                    )}
-                  >
-                    {example}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="chunk-size"
-                  className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]"
-                >
-                  Chunk size
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[12px] font-medium text-[var(--color-foreground)]">
-                    {chunkSize} chars
-                  </span>
-                  {chunkSize !== RAG_EXPLORER_DEFAULT_CHUNK_SIZE ? (
-                    <button
-                      type="button"
-                      onClick={() => setChunkSize(RAG_EXPLORER_DEFAULT_CHUNK_SIZE)}
-                      className="rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--color-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
-                    >
-                      Reset
-                    </button>
-                  ) : (
-                    <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--color-muted)]">
-                      Default
-                    </span>
-                  )}
-                </div>
-              </div>
-              <input
-                id="chunk-size"
-                type="range"
-                min={RAG_EXPLORER_MIN_CHUNK_SIZE}
-                max={RAG_EXPLORER_MAX_CHUNK_SIZE}
-                step={RAG_EXPLORER_CHUNK_SIZE_STEP}
-                value={chunkSize}
-                onChange={(event) => setChunkSize(Number(event.target.value))}
-                className="w-full accent-[var(--color-foreground)]"
-              />
-              <p className="text-[11px] leading-relaxed text-[var(--color-muted)]">
-                Smaller chunks make retrieval more precise; larger chunks keep
-                more context per chunk. Try different sizes and re-run to compare.
-              </p>
-            </div>
-
-            <Button type="submit" disabled={!canSubmit} className="w-full" size="lg">
-              <Sparkles size={15} />
-              {status === "loading" ? "Running pipeline…" : "Run RAG pipeline"}
-            </Button>
-            {disabledReason ? (
-              <p
-                className="text-[11.5px] leading-relaxed text-[var(--color-secondary)]"
-                aria-live="polite"
+            Chunk size
+          </label>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[12px] font-medium text-[var(--color-foreground)]">
+              {chunkSize} chars
+            </span>
+            {chunkSize !== RAG_EXPLORER_DEFAULT_CHUNK_SIZE ? (
+              <button
+                type="button"
+                onClick={() => setChunkSize(RAG_EXPLORER_DEFAULT_CHUNK_SIZE)}
+                className="rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
               >
-                {disabledReason}
-              </p>
-            ) : null}
-            <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
-              Embeddings run locally with an open-source model. The answer is
-              generated with Groq.
-            </p>
-          </Panel>
+                Reset
+              </button>
+            ) : (
+              <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-muted)]">
+                Default
+              </span>
+            )}
+          </div>
+        </div>
+        <input
+          id="chunk-size"
+          type="range"
+          min={RAG_EXPLORER_MIN_CHUNK_SIZE}
+          max={RAG_EXPLORER_MAX_CHUNK_SIZE}
+          step={RAG_EXPLORER_CHUNK_SIZE_STEP}
+          value={chunkSize}
+          onChange={(event) => setChunkSize(Number(event.target.value))}
+          className="w-full accent-[var(--color-foreground)]"
+        />
+        <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
+          Smaller chunks make retrieval more precise; larger chunks keep more
+          context per chunk. Change it and re-run to compare.
+        </p>
+      </div>
+      <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
+        Step 3 of the results shows which embedding model was used. The answer
+        is generated with Groq.
+      </p>
+    </Panel>
+  );
+
+  return (
+    <div className="grid gap-6 pb-16 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+      {/*
+        Left: inputs. On desktop the column is sticky AND capped to the
+        viewport height with its own scroll, so every control (including the
+        Run button) stays reachable however long the results get.
+      */}
+      <div
+        className={cn(
+          "lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain",
+          "lg:pr-1 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]"
+        )}
+      >
+        <form onSubmit={handleRun} className="flex flex-col gap-4">
+          {questionPanel}
+          {contentPanel}
         </form>
       </div>
 
@@ -370,24 +402,38 @@ export function RagExplorer({
           <div className="flex flex-col gap-4">
             <PipelineOverview />
             <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/40 p-8 text-center">
-              <p className="text-[13.5px] text-[var(--color-secondary)]">
-                Pick an example question and click &ldquo;Run RAG pipeline&rdquo;.
+              <p className="text-[14px] text-[var(--color-foreground)]">
+                Ask a question and click &ldquo;Run RAG pipeline&rdquo;.
               </p>
-              <p className="mt-1 text-[12px] text-[var(--color-muted)]">
-                You&apos;ll get the answer first, then every step that produced
-                it: chunking, embeddings, indexing, vector search, retrieval,
-                prompt construction and generation — each explained.
+              <p className="mx-auto mt-1.5 max-w-md text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
+                You&apos;ll get the answer first, then all {RAG_PIPELINE_STAGES.length}{" "}
+                steps that produced it — each explained in one line.
               </p>
             </div>
           </div>
         ) : null}
 
-        {error ? (
+        {status === "error" && error ? (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-[13px] text-[var(--color-secondary)]"
+            className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-400/40 bg-[var(--color-surface)] p-5"
           >
-            {error}
+            <span className="flex items-center gap-2 text-[14px] font-medium text-[var(--color-foreground)]">
+              <TriangleAlert size={15} className="text-amber-400" />
+              The pipeline couldn&apos;t run
+            </span>
+            <p className="text-[13px] leading-relaxed text-[var(--color-secondary)]">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => void runPipeline()}
+              disabled={!canSubmit}
+              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-3)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-2)] disabled:opacity-50"
+            >
+              <RotateCcw size={13} />
+              Try again
+            </button>
           </div>
         ) : null}
 
@@ -398,12 +444,12 @@ export function RagExplorer({
               className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center"
               aria-live="polite"
             >
-              <div className="flex items-center gap-3 text-[13px] text-[var(--color-foreground)]">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-border-strong)] border-t-[var(--color-foreground)]" />
+              <div className="flex items-center gap-3 text-[13.5px] text-[var(--color-foreground)]">
+                <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[var(--color-border-strong)] border-t-[var(--color-foreground)]" />
                 Step {loadingStage + 1} of {RAG_PIPELINE_STAGES.length}:{" "}
                 {loadingMessage}
               </div>
-              <p className="text-[11.5px] text-[var(--color-muted)]">
+              <p className="text-[12px] text-[var(--color-muted)]">
                 This can take up to a minute the first time.
               </p>
             </div>
@@ -413,12 +459,26 @@ export function RagExplorer({
         {status === "done" && result ? (
           <div className="flex flex-col gap-4">
             <PipelineOverview complete linkable />
-            <ResultsView result={result} />
+            <ResultsView result={result} onRetry={() => void runPipeline()} />
           </div>
         ) : null}
       </div>
     </div>
   );
+}
+
+/**
+ * The bundled sample is longer than the content limit. Cut it at the last
+ * section heading that fits, so the sample ends cleanly instead of mid-sentence
+ * and leaves room under the limit.
+ */
+function fitSampleToLimit(text: string, maxChars: number): string {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxChars) return trimmed;
+  const lastSection = trimmed.lastIndexOf("\n## ", maxChars);
+  if (lastSection > maxChars / 2) return trimmed.slice(0, lastSection).trim();
+  const lastParagraph = trimmed.lastIndexOf("\n\n", maxChars);
+  return trimmed.slice(0, lastParagraph > 0 ? lastParagraph : maxChars).trim();
 }
 
 function Panel({
@@ -439,13 +499,13 @@ function Panel({
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <Icon size={15} className="text-[var(--color-muted)]" />
-          <h2 className="text-[13.5px] font-medium text-[var(--color-foreground)]">
+          <h2 className="text-[14px] font-medium text-[var(--color-foreground)]">
             {title}
           </h2>
         </div>
         {action}
       </div>
-      <p className="text-[12px] leading-relaxed text-[var(--color-muted)]">
+      <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
         {hint}
       </p>
       {children}

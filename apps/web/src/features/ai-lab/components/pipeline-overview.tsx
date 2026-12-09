@@ -106,22 +106,23 @@ export function PipelineOverview({
       )}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
+        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--color-secondary)]">
           Pipeline overview · {RAG_PIPELINE_STAGES.length} steps
         </span>
         {linkable ? (
-          <span className="text-[11px] text-[var(--color-muted)]">
+          <span className="text-[11.5px] text-[var(--color-muted)]">
             Click a step to jump to it
           </span>
         ) : null}
       </div>
-      <ol className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-2">
+      {/* A 2x4 / 4x2 grid reads in order without dangling arrows when it wraps. */}
+      <ol className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
         {RAG_PIPELINE_STAGES.map((stage, index) => {
           const Icon = stage.icon;
           const isActive = !complete && index === activeStage;
           const isDone = complete || (activeStage >= 0 && index < activeStage);
           const pillClassName = cn(
-            "flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
+            "flex h-full w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] font-medium transition-colors",
             isActive
               ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
               : isDone
@@ -137,16 +138,16 @@ export function PipelineOverview({
               ) : (
                 <Icon size={13} />
               )}
-              <span className="font-mono text-[10.5px] text-[var(--color-muted)]">
+              <span className="font-mono text-[11px] text-[var(--color-muted)]">
                 {index + 1}
               </span>
-              {stage.label}
+              <span className="truncate">{stage.label}</span>
             </>
           );
           return (
             <li
               key={stage.label}
-              className="flex items-center gap-1.5"
+              className="min-w-0"
               aria-current={isActive ? "step" : undefined}
             >
               {linkable ? (
@@ -156,11 +157,6 @@ export function PipelineOverview({
               ) : (
                 <div className={pillClassName}>{pillContent}</div>
               )}
-              {index < RAG_PIPELINE_STAGES.length - 1 ? (
-                <span className="text-[var(--color-muted)]" aria-hidden>
-                  →
-                </span>
-              ) : null}
             </li>
           );
         })}
