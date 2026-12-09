@@ -47,8 +47,15 @@ def chunk_markdown(
     target_chars: int = 800,
     overlap_chars: int = 120,
     min_chars: int = 120,
+    overlap_on_word_boundary: bool = False,
 ) -> list[Chunk]:
-    """Split a markdown document into retrieval-ready chunks."""
+    """Split a markdown document into retrieval-ready chunks.
+
+    ``overlap_on_word_boundary`` starts each overlap at the next whole word
+    instead of mid-word. It is off by default so existing ingestion (and its
+    stored chunks) is unchanged; the AI Lab turns it on so learners do not see
+    chunks that appear to start halfway through a word.
+    """
 
     sections = _split_into_sections(text)
 
@@ -59,7 +66,10 @@ def chunk_markdown(
         if not normalized:
             continue
         for piece in _split_section(
-            normalized, target_chars=target_chars, overlap_chars=overlap_chars
+            normalized,
+            target_chars=target_chars,
+            overlap_chars=overlap_chars,
+            overlap_on_word_boundary=overlap_on_word_boundary,
         ):
             if len(piece) < min_chars and chunks and chunks[-1].heading_path == heading_path:
                 # Glue tiny tails onto the previous chunk so we do not embed
@@ -114,8 +124,27 @@ def _split_into_sections(text: str) -> list[tuple[str | None, str]]:
     return [(path, "\n".join(lines)) for path, lines in sections]
 
 
+def _overlap_tail(previous: str, overlap_chars: int, *, on_word_boundary: bool) -> str:
+    """The last ``overlap_chars`` of ``previous``, optionally from a whole word."""
+
+    tail = previous[-overlap_chars:]
+    if not on_word_boundary or len(previous) <= overlap_chars:
+        return tail
+    # If the cut landed inside a word, drop the partial word.
+    if not previous[-overlap_chars - 1].isspace() and not tail[:1].isspace():
+        space = re.search(r"\s", tail)
+        if space is None:
+            return tail
+        tail = tail[space.end():]
+    return tail.lstrip()
+
+
 def _split_section(
-    body: str, *, target_chars: int, overlap_chars: int
+    body: str,
+    *,
+    target_chars: int,
+    overlap_chars: int,
+    overlap_on_word_boundary: bool = False,
 ) -> list[str]:
     """Split a single section into <= target_chars chunks with overlap."""
 
@@ -148,7 +177,9 @@ def _split_section(
 
     overlapped = [pieces[0]]
     for previous, current in zip(pieces, pieces[1:], strict=False):
-        tail = previous[-overlap_chars:]
+        tail = _overlap_tail(
+            previous, overlap_chars, on_word_boundary=overlap_on_word_boundary
+        )
         overlapped.append(f"{tail}\n\n{current}".strip())
     return overlapped
 

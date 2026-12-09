@@ -53,3 +53,33 @@ Trailing paragraph after the fence.
 
 def test_chunk_markdown_returns_empty_for_blank_input() -> None:
     assert chunk_markdown("   \n\n  \n", target_chars=200) == []
+
+
+def _overlap_sample() -> str:
+    words = "alpha bravo charlie delta echo foxtrot golf hotel india juliet "
+    paragraphs = [f"Paragraph {i}. " + words * 4 for i in range(8)]
+    return "# Guide\n\n" + "\n\n".join(paragraphs)
+
+
+def test_overlap_on_word_boundary_starts_chunks_on_whole_words() -> None:
+    text = _overlap_sample()
+    vocabulary = set(
+        "alpha bravo charlie delta echo foxtrot golf hotel india juliet".split()
+    )
+    chunks = chunk_markdown(
+        text, target_chars=600, overlap_chars=120, overlap_on_word_boundary=True
+    )
+
+    assert len(chunks) > 1
+    for chunk in chunks[1:]:
+        first_word = chunk.content.split()[0]
+        assert first_word in vocabulary or first_word == "Paragraph"
+
+
+def test_overlap_on_word_boundary_is_off_by_default() -> None:
+    text = _overlap_sample()
+    default = chunk_markdown(text, target_chars=600, overlap_chars=120)
+    explicit_off = chunk_markdown(
+        text, target_chars=600, overlap_chars=120, overlap_on_word_boundary=False
+    )
+    assert [c.content for c in default] == [c.content for c in explicit_off]

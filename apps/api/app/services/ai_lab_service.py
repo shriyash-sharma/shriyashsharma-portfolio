@@ -5,8 +5,8 @@ and returns every intermediate artifact for visualization. This is an
 educational tool, so it differs from the production assistant in three ways:
 
 1. The corpus is the text the user pastes in — not the indexed portfolio.
-2. Embeddings come from a local, open-source model (BAAI/bge-large-en-v1.5)
-   via ``LocalEmbeddingProvider`` — never OpenAI.
+2. Embeddings come from OpenAI or a local, open-source model
+   (BAAI/bge-large-en-v1.5), chosen by ``USE_OPENAI_EMBEDDINGS_FOR_LAB``.
 3. The response exposes chunks, vectors, scores, and the constructed prompt so
    the frontend can teach how RAG works step by step.
 
@@ -49,6 +49,9 @@ logger = logging.getLogger(__name__)
 
 _DOC_EMBEDDING_CACHE_MAX_ITEMS = 32
 _DEMO_EMBEDDINGS_FILENAME = "rag_demo_embeddings_v1.json"
+# Part of every cache key. Bump it whenever chunking output changes so cached
+# chunks (in memory and in the on-disk demo cache) are not reused.
+_CHUNKER_VERSION = "word-boundary-overlap-v1"
 
 
 @dataclass
@@ -103,6 +106,7 @@ def _doc_cache_key(
 ) -> str:
     fingerprint = "|".join(
         [
+            _CHUNKER_VERSION,
             provider,
             model,
             str(dimensions),
@@ -331,10 +335,13 @@ async def run_rag_explorer(
 
     if cached_doc is None:
         # --- Step 2: Chunking ------------------------------------------------
+        # Overlap starts on a whole word here so learners never see a chunk
+        # that appears to begin halfway through a word.
         raw_chunks = chunk_markdown(
             content,
             target_chars=chunk_size,
             overlap_chars=chunk_overlap,
+            overlap_on_word_boundary=True,
         )[: settings.ai_lab_max_chunks]
 
         # Pasted text without markdown structure can yield a single chunk; that
