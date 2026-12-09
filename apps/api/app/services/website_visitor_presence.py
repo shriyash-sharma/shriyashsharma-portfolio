@@ -302,6 +302,9 @@ async def presence_report(
     top_device_types = await _top_counts(
         db, WebsiteVisitorPresence.device_type, clauses=base_clauses
     )
+    top_pages = await _top_counts(
+        db, WebsiteVisitorPresence.page_path, clauses=base_clauses
+    )
 
     rows = (
         await db.scalars(
@@ -344,6 +347,7 @@ async def presence_report(
             top_cities=top_cities,
             top_landing_sources=top_landing_sources,
             top_device_types=top_device_types,
+            top_pages=top_pages,
         ),
         items=items,
         total=total,

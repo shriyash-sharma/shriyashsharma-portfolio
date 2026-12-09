@@ -28,6 +28,7 @@ class WebsiteVisitorPresenceSummary(BaseModel):
     top_cities: list[WebsiteVisitorCountItem] = Field(default_factory=list)
     top_landing_sources: list[WebsiteVisitorCountItem] = Field(default_factory=list)
     top_device_types: list[WebsiteVisitorCountItem] = Field(default_factory=list)
+    top_pages: list[WebsiteVisitorCountItem] = Field(default_factory=list)
 
 
 class WebsiteVisitorPresenceItem(BaseModel):

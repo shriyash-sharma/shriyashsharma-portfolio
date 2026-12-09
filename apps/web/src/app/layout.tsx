@@ -68,6 +68,11 @@ export default async function RootLayout({
             __html: `(()=>{try{const c=${JSON.stringify(localeRuntimeConfig)};const p=location.pathname.split('/')[1];const l=c[p]?p:'en';document.documentElement.lang=c[l].languageTag;document.documentElement.dir=c[l].direction;document.documentElement.dataset.locale=l;}catch(e){}})();`,
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var k="ss_visitor_landing_path_v1";if(!sessionStorage.getItem(k)&&!location.pathname.startsWith("/dashboard")&&location.pathname!=="/login")sessionStorage.setItem(k,location.pathname+(location.search||""))}catch(e){}`,
+          }}
+        />
         <AnalyticsPageTracker />
         <VisitorPresenceTracker />
         <DocumentLocaleSync />
