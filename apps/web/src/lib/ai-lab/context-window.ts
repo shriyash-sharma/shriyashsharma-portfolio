@@ -5,36 +5,36 @@ export type ContextModel = {
   bestFor: string;
 };
 
+/**
+ * Context window sizes by tier, smallest first. Small windows are included on
+ * purpose: they are where truncation actually happens with a normal document,
+ * so visitors can see it. As of late 2026 the flagship models from the largest
+ * providers offer about 1M tokens.
+ */
 export const CONTEXT_WINDOW_MODELS: ContextModel[] = [
   {
-    id: "gpt-4o",
-    name: "GPT-4o",
+    id: "small-8k",
+    name: "Small model · 8K",
+    contextWindow: 8_192,
+    bestFor: "On-device and low-cost self-hosted models",
+  },
+  {
+    id: "open-32k",
+    name: "Open model · 32K",
+    contextWindow: 32_768,
+    bestFor: "Typical self-hosted open-weight models",
+  },
+  {
+    id: "classic-128k",
+    name: "2024 flagship · 128K",
     contextWindow: 128_000,
-    bestFor: "General multimodal production assistants",
+    bestFor: "The previous generation, e.g. GPT-4o",
   },
   {
-    id: "claude-sonnet",
-    name: "Claude Sonnet",
-    contextWindow: 200_000,
-    bestFor: "Long-form reasoning and document-heavy workflows",
-  },
-  {
-    id: "gemini-2-5",
-    name: "Gemini 2.5",
+    id: "flagship-1m",
+    name: "Current flagship · 1M",
     contextWindow: 1_000_000,
-    bestFor: "Very large context and long corpus analysis",
-  },
-  {
-    id: "llama-3-3-70b",
-    name: "Llama 3.3 70B",
-    contextWindow: 128_000,
-    bestFor: "Open-model deployments and controllable infra",
-  },
-  {
-    id: "mistral-large",
-    name: "Mistral Large",
-    contextWindow: 128_000,
-    bestFor: "Low-latency enterprise generation workloads",
+    bestFor: "Today's top models from the largest AI providers",
   },
 ];
 
@@ -75,3 +75,50 @@ This is where retrieval-augmented generation helps. Instead of stuffing whole do
 Context budgeting is therefore a systems design problem, not just a model selection problem. Engineers need to reserve room for: system rules, tool instructions, conversation memory, retrieved chunks, and expected answer length. If any component dominates the budget, the model may lose essential details.
 
 A robust architecture measures token usage continuously, visualizes utilization by model, simulates truncation scenarios, and enforces safety limits before requests are sent. This makes behavior predictable, costs easier to manage, and responses more reliable under real workloads.`;
+
+/** The fact hidden at the very end of the long sample. */
+export const CONTEXT_WINDOW_KEY_FACT =
+  "KEY FACT: Customers can request a full refund within 45 days of purchase.";
+
+const LONG_SAMPLE_SECTIONS = [
+  "Onboarding",
+  "Accounts and access",
+  "Billing basics",
+  "Invoices",
+  "Teams and roles",
+  "Notifications",
+  "Integrations",
+  "Data export",
+  "Security",
+  "Uptime and support",
+  "Mobile app",
+  "Reporting",
+  "API usage",
+  "Usage limits",
+  "Storage",
+  "Audit logs",
+  "Sandbox accounts",
+  "Plan changes",
+  "Cancellations",
+  "Localization",
+  "Accessibility",
+  "Partner program",
+  "Status page",
+];
+
+/**
+ * A long help-centre style document (~10,000 tokens) whose key fact sits at
+ * the very end, so small context windows cut it off. Built from the short
+ * sample so it stays readable; `maxChars` keeps it under the input limit.
+ */
+export function buildLongContextSample(maxChars: number): string {
+  const body = LONG_SAMPLE_SECTIONS.map(
+    (title, index) =>
+      `## Section ${index + 1}: ${title}\n\n${CONTEXT_WINDOW_SAMPLE_TEXT}`
+  ).join("\n\n");
+  const ending = `\n\n## Section ${LONG_SAMPLE_SECTIONS.length + 1}: Refund policy\n\n${CONTEXT_WINDOW_KEY_FACT}`;
+  const room = Math.max(0, maxChars - ending.length);
+  const trimmedBody =
+    body.length > room ? body.slice(0, body.lastIndexOf("\n\n## ", room)) : body;
+  return `${trimmedBody}${ending}`;
+}

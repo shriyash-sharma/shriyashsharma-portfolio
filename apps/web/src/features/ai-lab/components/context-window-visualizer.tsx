@@ -2,484 +2,511 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { BarChart3, FileText, Gauge, RefreshCcw, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  ArrowRight,
+  FileText,
+  Layers,
+  Scissors,
+  SlidersHorizontal,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import {
+  buildLongContextSample,
+  CONTEXT_WINDOW_KEY_FACT,
   CONTEXT_WINDOW_MODELS,
   CONTEXT_WINDOW_SAMPLE_TEXT,
-  type ContextModel,
 } from "@/lib/ai-lab/context-window";
 
-type Toast = { id: number; message: string };
-
-type TokenStats = {
-  chars: number;
-  words: number;
-  tokens: number;
-  tokenizer: "approx" | "tiktoken";
-};
-
-const TIKTOKEN_MAX_CHARS = 40_000;
-
-function estimateTokens(text: string): TokenStats {
-  const trimmed = text.trim();
-  const chars = trimmed.length;
-  const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
-  const tokens = Math.max(1, Math.ceil(chars / 4));
-  return {
-    chars,
-    words,
-    tokens,
-    tokenizer: "approx",
-  };
-}
-
-async function estimateTokensPreferred(text: string): Promise<TokenStats> {
-  const approx = estimateTokens(text);
-  const trimmed = text.trim();
-  if (!trimmed) {
-    return approx;
-  }
-
-  // Guard UI responsiveness for very large payloads.
-  if (trimmed.length > TIKTOKEN_MAX_CHARS) {
-    return approx;
-  }
-
-  try {
-    const dynamicImport = new Function(
-      "moduleName",
-      "return import(moduleName);"
-    ) as (moduleName: string) => Promise<Record<string, unknown>>;
-
-    const mod = await dynamicImport("js-tiktoken");
-    const encodingForModel = mod["encodingForModel"] as
-      | ((model: string) => { encode: (value: string) => number[] })
-      | undefined;
-    const getEncoding = mod["getEncoding"] as
-      | ((name: string) => { encode: (value: string) => number[] })
-      | undefined;
-
-    const encoder =
-      encodingForModel?.("gpt-4o-mini") ?? getEncoding?.("cl100k_base");
-    if (!encoder) {
-      return approx;
-    }
-
-    return {
-      ...approx,
-      tokens: Math.max(1, encoder.encode(trimmed).length),
-      tokenizer: "tiktoken",
-    };
-  } catch {
-    return approx;
-  }
+/** Rough English estimate used throughout: about 1 token per 4 characters. */
+function estimateTokens(chars: number): number {
+  return chars === 0 ? 0 : Math.max(1, Math.ceil(chars / 4));
 }
 
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat("en-US").format(value);
+  return new Intl.NumberFormat("en-US").format(Math.round(value));
 }
 
-function percent(used: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.min(100, Math.max(0, (used / total) * 100));
+function formatWindow(tokens: number): string {
+  if (tokens >= 1_000_000) return `${tokens / 1_000_000}M`;
+  if (tokens >= 1_000) return `${Math.round(tokens / 1_000)}K`;
+  return String(tokens);
 }
 
-function fitForModel(tokens: number, model: ContextModel) {
-  const remaining = model.contextWindow - tokens;
-  return {
-    usedPct: percent(tokens, model.contextWindow),
-    fits: remaining >= 0,
-    remaining,
-  };
-}
+const CUSTOM_ID = "custom";
+const CUSTOM_MIN = 1_000;
+const CUSTOM_MAX = 64_000;
+/** RAG comparison: 4 retrieved chunks of ~800 characters (~200 tokens) each. */
+const RAG_CHUNKS = 4;
+const RAG_CHUNK_TOKENS = 200;
+/** How much text to show on each side of the cut point. */
+const CUT_PREVIEW_CHARS = 700;
+
+type Budget = { system: number; history: number; answer: number };
+
+const BUDGET_PARTS: {
+  key: keyof Budget;
+  label: string;
+  max: number;
+  step: number;
+  color: string;
+  hint: string;
+}[] = [
+  {
+    key: "system",
+    label: "System instructions",
+    max: 2_000,
+    step: 100,
+    color: "bg-sky-400/70",
+    hint: "The rules and persona the app sends every time",
+  },
+  {
+    key: "history",
+    label: "Chat history",
+    max: 8_000,
+    step: 250,
+    color: "bg-violet-400/70",
+    hint: "Earlier messages in the conversation",
+  },
+  {
+    key: "answer",
+    label: "Answer reserve",
+    max: 4_000,
+    step: 100,
+    color: "bg-amber-400/70",
+    hint: "Room kept free for the model's reply",
+  },
+];
 
 export function ContextWindowVisualizer({
   maxContentChars = 9000,
 }: {
   maxContentChars?: number;
 }) {
-  const initialInput = CONTEXT_WINDOW_SAMPLE_TEXT.slice(0, maxContentChars);
-  const [input, setInput] = React.useState(initialInput);
-  const [stats, setStats] = React.useState<TokenStats>(() =>
-    estimateTokens(initialInput)
+  const longSample = React.useMemo(
+    () => buildLongContextSample(maxContentChars),
+    [maxContentChars]
   );
-  const [selectedModelId, setSelectedModelId] = React.useState(
-    CONTEXT_WINDOW_MODELS[0].id
-  );
-  const [toasts, setToasts] = React.useState<Toast[]>([]);
-  const toastIdRef = React.useRef(0);
+  const shortSample = CONTEXT_WINDOW_SAMPLE_TEXT.slice(0, maxContentChars);
 
-  const selectedModel =
-    CONTEXT_WINDOW_MODELS.find((model) => model.id === selectedModelId)
-    ?? CONTEXT_WINDOW_MODELS[0];
+  const [input, setInput] = React.useState(longSample);
+  const [budget, setBudget] = React.useState<Budget>({
+    system: 400,
+    history: 1_500,
+    answer: 800,
+  });
+  const [selectedId, setSelectedId] = React.useState(CONTEXT_WINDOW_MODELS[0].id);
+  const [customWindow, setCustomWindow] = React.useState(16_000);
 
-  const modelRows = React.useMemo(
-    () =>
-      CONTEXT_WINDOW_MODELS.map((model) => {
-        const usage = fitForModel(stats.tokens, model);
-        return { model, usage };
-      }),
-    [stats.tokens]
-  );
+  const text = input.trim();
+  const chars = text.length;
+  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+  const textTokens = estimateTokens(chars);
+  const reserved = budget.system + budget.history + budget.answer;
+  const totalTokens = reserved + textTokens;
 
-  const selectedUsage = React.useMemo(
-    () => fitForModel(stats.tokens, selectedModel),
-    [selectedModel, stats.tokens]
-  );
-
-  const visibleTokenRatio = Math.min(
-    1,
-    selectedModel.contextWindow / Math.max(stats.tokens, 1)
-  );
-  const visibleChars = Math.floor(stats.chars * visibleTokenRatio);
-  const visibleText = input.trim().slice(0, visibleChars);
-  const hiddenText = input.trim().slice(visibleChars);
-
-  const showToast = React.useCallback((message: string) => {
-    const id = toastIdRef.current + 1;
-    toastIdRef.current = id;
-    setToasts((prev) => [...prev, { id, message }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3200);
-  }, []);
-
-  const handleInputPaste = React.useCallback(
-    (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
-      const pasted = event.clipboardData.getData("text");
-      const target = event.currentTarget;
-      const selectionLength = target.selectionEnd - target.selectionStart;
-      const projectedLength = target.value.length - selectionLength + pasted.length;
-      if (projectedLength > maxContentChars) {
-        showToast(`Content limit is ${maxContentChars} characters.`);
-      }
+  const windows = [
+    ...CONTEXT_WINDOW_MODELS.map((model) => ({
+      id: model.id,
+      name: model.name,
+      size: model.contextWindow,
+      note: model.bestFor,
+    })),
+    {
+      id: CUSTOM_ID,
+      name: `Custom · ${formatWindow(customWindow)}`,
+      size: customWindow,
+      note: "Set any size with the slider",
     },
-    [maxContentChars, showToast]
-  );
+  ];
+  const selected = windows.find((w) => w.id === selectedId) ?? windows[0];
 
-  async function handleAnalyze(event: React.FormEvent) {
-    event.preventDefault();
-    const next = await estimateTokensPreferred(input);
-    setStats(next);
-    showToast(
-      `Analyzed ${formatNumber(next.tokens)} estimated tokens across ${formatNumber(next.chars)} characters.`
-    );
-    if (input.trim().length > TIKTOKEN_MAX_CHARS && next.tokenizer === "approx") {
-      showToast(
-        `Switched to fast approximate token counting above ${formatNumber(TIKTOKEN_MAX_CHARS)} characters.`
-      );
-    }
-  }
+  // Truncation: the fixed parts are sent first; the document gets what is left
+  // and its end is cut off (the most common simple strategy).
+  const roomForText = Math.max(0, selected.size - reserved);
+  const visibleTokens = Math.min(textTokens, roomForText);
+  const droppedTokens = textTokens - visibleTokens;
+  const visibleChars =
+    textTokens === 0 ? 0 : Math.floor(chars * (visibleTokens / textTokens));
+  const visibleText = text.slice(0, visibleChars);
+  const hiddenText = text.slice(visibleChars);
+  const keyFactHidden =
+    text.includes(CONTEXT_WINDOW_KEY_FACT) &&
+    !visibleText.includes(CONTEXT_WINDOW_KEY_FACT);
+  const ragTokens = reserved + Math.min(textTokens, RAG_CHUNKS * RAG_CHUNK_TOKENS);
 
-  function handleLoadSample() {
-    setInput(initialInput);
-    const next = estimateTokens(initialInput);
-    setStats(next);
-    showToast("Sample content loaded.");
-  }
-
-  function handleClear() {
-    setInput("");
-    setStats({ chars: 0, words: 0, tokens: 1, tokenizer: "approx" });
-    showToast("Input cleared.");
+  function updateBudget(key: keyof Budget, value: number) {
+    setBudget((previous) => ({ ...previous, [key]: value }));
   }
 
   return (
-    <>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
-        <div className="lg:sticky lg:top-20 lg:h-fit">
-          <form onSubmit={handleAnalyze} className="flex flex-col gap-4">
-            <Panel
-              icon={FileText}
-              title="Input"
-              hint="Paste text to estimate token usage and compare context limits."
-              action={
-                <div className="flex items-center gap-2">
-                  <MiniButton onClick={handleLoadSample}>
-                    <RefreshCcw size={11} />
-                    Load Sample
-                  </MiniButton>
-                  <MiniButton onClick={handleClear}>
-                    <Trash2 size={11} />
-                    Clear
-                  </MiniButton>
-                </div>
-              }
-            >
-              <textarea
-                value={input}
-                onPaste={handleInputPaste}
-                onChange={(event) =>
-                  setInput(event.target.value.slice(0, maxContentChars))
-                }
-                maxLength={maxContentChars}
-                placeholder="Paste text here to estimate token usage and visualize context windows..."
-                spellCheck={false}
-                className={cn(
-                  "h-72 w-full resize-y rounded-lg border border-[var(--color-border)] lg:h-80",
-                  "bg-[var(--color-background)] p-3.5 font-mono text-[12.5px] leading-relaxed",
-                  "text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]",
-                  "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
-                )}
-              />
-              <div className="grid grid-cols-3 gap-2 text-[11.5px] text-[var(--color-muted)]">
-                <StatChip label="Characters" value={formatNumber(stats.chars)} />
-                <StatChip label="Words" value={formatNumber(stats.words)} />
-                <StatChip label="Tokens" value={formatNumber(stats.tokens)} />
-              </div>
-              <p className="text-[11px] text-[var(--color-muted)]">
-                Limit: {formatNumber(maxContentChars)} characters
-              </p>
-              <p className="text-[11px] text-[var(--color-muted)]">
-                Token estimation mode:{" "}
-                {stats.tokenizer === "tiktoken"
-                  ? "tiktoken"
-                  : "approximate (about 1 token per 4 characters)"}
-                .
-              </p>
-              <Button type="submit" className="w-full" size="lg">
-                <Gauge size={15} />
-                Analyze
-              </Button>
-            </Panel>
-          </form>
-        </div>
-
-        <div className="min-w-0 flex flex-col gap-4">
+    <div className="grid gap-6 pb-16 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+      {/* Left: inputs, independently scrollable on desktop */}
+      <div className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:[scrollbar-width:thin]">
+        <div className="flex flex-col gap-4">
           <Panel
-            icon={BarChart3}
-            title="Model comparison"
-            hint="Compare estimated token usage against common model context windows."
+            icon={FileText}
+            title="1. Your text"
+            hint="A long help-centre document is loaded. Its most important fact is in the last line."
           >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] border-collapse text-left text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-[var(--color-border)] text-[var(--color-muted)]">
-                    <th className="px-2 py-2 font-medium">Model</th>
-                    <th className="px-2 py-2 font-medium">Context Window</th>
-                    <th className="px-2 py-2 font-medium">Used %</th>
-                    <th className="px-2 py-2 font-medium">Fits?</th>
-                    <th className="px-2 py-2 font-medium">Remaining Tokens</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {modelRows.map(({ model, usage }) => (
-                    <tr
-                      key={model.id}
-                      className="border-b border-[var(--color-border)]/70 last:border-b-0"
-                    >
-                      <td className="px-2 py-2 text-[var(--color-foreground)]">
-                        {model.name}
-                      </td>
-                      <td className="px-2 py-2 text-[var(--color-secondary)]">
-                        {formatNumber(model.contextWindow)}
-                      </td>
-                      <td className="px-2 py-2 text-[var(--color-secondary)]">
-                        {usage.usedPct.toFixed(1)}%
-                      </td>
-                      <td className="px-2 py-2">
-                        <span
-                          className={cn(
-                            "rounded px-1.5 py-0.5 text-[11px] font-medium",
-                            usage.fits
-                              ? "bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
-                              : "bg-[#3a221f] text-[#ffb4a8]"
-                          )}
-                        >
-                          {usage.fits ? "Fits" : "Truncated"}
-                        </span>
-                      </td>
-                      <td className="px-2 py-2 text-[var(--color-secondary)]">
-                        {usage.remaining >= 0
-                          ? formatNumber(usage.remaining)
-                          : `-${formatNumber(Math.abs(usage.remaining))}`}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="flex flex-wrap gap-1.5">
+              <ChipButton active={input === longSample} onClick={() => setInput(longSample)}>
+                Long document
+              </ChipButton>
+              <ChipButton active={input === shortSample} onClick={() => setInput(shortSample)}>
+                Short text
+              </ChipButton>
+              <ChipButton active={false} onClick={() => setInput("")}>
+                <Trash2 size={11} />
+                Clear
+              </ChipButton>
             </div>
+            <textarea
+              value={input}
+              onChange={(event) => setInput(event.target.value.slice(0, maxContentChars))}
+              maxLength={maxContentChars}
+              placeholder="Paste any text to see how many tokens it uses…"
+              spellCheck={false}
+              className={cn(
+                "h-48 w-full resize-y rounded-lg border border-[var(--color-border)] lg:h-56",
+                "bg-[var(--color-background)] p-3.5 font-mono text-[12.5px] leading-relaxed",
+                "text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]",
+                "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
+              )}
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <StatChip label="Characters" value={formatNumber(chars)} />
+              <StatChip label="Words" value={formatNumber(words)} />
+              <StatChip label="≈ Tokens" value={formatNumber(textTokens)} />
+            </div>
+            <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
+              Tokens are estimated at about 1 token per 4 characters of English.
+              Up to {formatNumber(maxContentChars)} characters.
+            </p>
           </Panel>
 
           <Panel
-            icon={Gauge}
-            title="Context usage visualizer"
-            hint="See how much of each model window the current input would consume."
+            icon={SlidersHorizontal}
+            title="2. The rest of the prompt"
+            hint="Your text isn't alone: every request also carries these, and they all share one window."
           >
             <div className="flex flex-col gap-3">
-              {modelRows.map(({ model, usage }) => (
-                <div key={model.id} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[12px]">
-                    <span className="font-medium text-[var(--color-foreground)]">
-                      {model.name}
+              {BUDGET_PARTS.map((part) => (
+                <label key={part.key} className="flex flex-col gap-1.5">
+                  <span className="flex items-center justify-between gap-2 text-[12.5px]">
+                    <span className="flex items-center gap-2 text-[var(--color-foreground)]">
+                      <span className={cn("h-2.5 w-2.5 rounded-sm", part.color)} />
+                      {part.label}
                     </span>
-                    <span className="text-[var(--color-muted)]">
-                      {formatNumber(stats.tokens)} / {formatNumber(model.contextWindow)}
+                    <span className="font-mono text-[12px] text-[var(--color-secondary)]">
+                      {formatNumber(budget[part.key])} tokens
                     </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-3)]">
-                    <div
-                      className={cn(
-                        "h-full transition-all duration-300",
-                        usage.fits ? "bg-[var(--color-foreground)]" : "bg-[#d96b5f]"
-                      )}
-                      style={{ width: `${usage.usedPct}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-[var(--color-muted)]">
-                    {usage.fits
-                      ? `${formatNumber(Math.max(usage.remaining, 0))} tokens remaining`
-                      : `${formatNumber(Math.abs(usage.remaining))} tokens exceed window`}
-                  </p>
-                </div>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={part.max}
+                    step={part.step}
+                    value={budget[part.key]}
+                    onChange={(event) => updateBudget(part.key, Number(event.target.value))}
+                    className="w-full accent-[var(--color-foreground)]"
+                  />
+                  <span className="text-[11.5px] text-[var(--color-muted)]">{part.hint}</span>
+                </label>
               ))}
             </div>
           </Panel>
-
-          <Panel
-            icon={Gauge}
-            title="Truncation simulation"
-            hint="Pick a model to preview what the model can actually see when input exceeds its limit."
-          >
-            <div className="flex flex-col gap-3">
-              <label className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
-                Model selection
-              </label>
-              <select
-                value={selectedModelId}
-                onChange={(event) => setSelectedModelId(event.target.value)}
-                className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-[13px] text-[var(--color-foreground)] focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
-              >
-                {CONTEXT_WINDOW_MODELS.map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {model.name} ({formatNumber(model.contextWindow)})
-                  </option>
-                ))}
-              </select>
-
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3">
-                  <h3 className="text-[12px] font-medium text-[var(--color-foreground)]">
-                    Visible portion
-                  </h3>
-                  <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed text-[var(--color-secondary)]">
-                    {visibleText || "(No visible content)"}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3">
-                  <h3 className="text-[12px] font-medium text-[var(--color-foreground)]">
-                    Hidden portion
-                  </h3>
-                  <p className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed text-[var(--color-secondary)]">
-                    {hiddenText || "(No hidden content)"}
-                  </p>
-                </div>
-              </div>
-
-              <p className="text-[12px] leading-relaxed text-[var(--color-muted)]">
-                Large documents may exceed context windows and cause important
-                information to be ignored. In this simulation, {selectedUsage.fits
-                  ? "the full input fits the selected model."
-                  : "only the leading portion remains visible to the model."}
-              </p>
-            </div>
-          </Panel>
-
-          <Panel
-            icon={BarChart3}
-            title="Why RAG exists"
-            hint="Retrieval pipelines avoid brute-force prompt stuffing and preserve high-signal context."
-          >
-            <div className="grid gap-3 md:grid-cols-2">
-              <FlowCard
-                title="Without RAG"
-                steps={[
-                  "Large Document",
-                  "Too Large",
-                  "Truncated",
-                  "Information Lost",
-                ]}
-              />
-              <FlowCard
-                title="With RAG"
-                steps={[
-                  "Large Document",
-                  "Chunking",
-                  "Embedding",
-                  "Retrieval",
-                  "Relevant Chunks",
-                  "LLM",
-                ]}
-              />
-            </div>
-            <div className="mt-2">
-              <Link
-                href="/ai-lab/rag-explorer"
-                className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--color-foreground)] underline-offset-4 hover:underline"
-              >
-                Try the RAG Explorer
-              </Link>
-            </div>
-          </Panel>
-
-          <Panel
-            icon={BarChart3}
-            title="Model reference"
-            hint="Quick lookup for common context windows and practical best-fit scenarios."
-          >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] border-collapse text-left text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-[var(--color-border)] text-[var(--color-muted)]">
-                    <th className="px-2 py-2 font-medium">Model</th>
-                    <th className="px-2 py-2 font-medium">Context Window</th>
-                    <th className="px-2 py-2 font-medium">Best For</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CONTEXT_WINDOW_MODELS.map((model) => (
-                    <tr
-                      key={model.id}
-                      className="border-b border-[var(--color-border)]/70 last:border-b-0"
-                    >
-                      <td className="px-2 py-2 text-[var(--color-foreground)]">
-                        {model.name}
-                      </td>
-                      <td className="px-2 py-2 text-[var(--color-secondary)]">
-                        {model.contextWindow >= 1_000_000
-                          ? "1M+"
-                          : formatNumber(model.contextWindow)}
-                      </td>
-                      <td className="px-2 py-2 text-[var(--color-secondary)]">
-                        {model.bestFor}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-2 text-[11.5px] text-[var(--color-muted)]">
-              Context limits change over time and may vary by provider,
-              deployment mode, and account tier.
-            </p>
-          </Panel>
         </div>
       </div>
 
-      <div className="pointer-events-none fixed right-4 top-4 z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            role="status"
-            className="rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 py-2 text-[12.5px] text-[var(--color-foreground)] shadow-lg"
-          >
-            {toast.message}
+      {/* Right: results */}
+      <div className="flex min-w-0 flex-col gap-4">
+        <Panel
+          icon={Layers}
+          title="3. Pick a context window"
+          hint={`Your whole prompt is about ${formatNumber(totalTokens)} tokens. Which windows can hold it?`}
+        >
+          <div className="grid gap-2 sm:grid-cols-2">
+            {windows.map((w) => {
+              const fits = totalTokens <= w.size;
+              const usedPct = Math.min(100, (totalTokens / w.size) * 100);
+              const active = w.id === selected.id;
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => setSelectedId(w.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    "flex flex-col gap-2 rounded-lg border p-3 text-left transition-colors",
+                    active
+                      ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)]"
+                      : "border-[var(--color-border)] bg-[var(--color-surface-2)] hover:border-[var(--color-border-strong)]"
+                  )}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-medium text-[var(--color-foreground)]">
+                      {w.name}
+                    </span>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium",
+                        fits
+                          ? "bg-emerald-400/10 text-emerald-300"
+                          : "bg-[#3a221f] text-[#ffb4a8]"
+                      )}
+                    >
+                      {fits ? "Fits" : `Over by ${formatNumber(totalTokens - w.size)}`}
+                    </span>
+                  </span>
+                  <span className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-background)]">
+                    <span
+                      className={cn(
+                        "block h-full rounded-full",
+                        fits ? "bg-[var(--color-foreground)]" : "bg-[#d96b5f]"
+                      )}
+                      style={{ width: `${Math.max(usedPct, 1)}%` }}
+                    />
+                  </span>
+                  <span className="text-[11.5px] text-[var(--color-muted)]">{w.note}</span>
+                </button>
+              );
+            })}
           </div>
-        ))}
+          {selected.id === CUSTOM_ID ? (
+            <label className="flex flex-col gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
+              <span className="flex items-center justify-between text-[12.5px] text-[var(--color-foreground)]">
+                Custom window size
+                <span className="font-mono text-[12px] text-[var(--color-secondary)]">
+                  {formatNumber(customWindow)} tokens
+                </span>
+              </span>
+              <input
+                type="range"
+                min={CUSTOM_MIN}
+                max={CUSTOM_MAX}
+                step={500}
+                value={customWindow}
+                onChange={(event) => setCustomWindow(Number(event.target.value))}
+                className="w-full accent-[var(--color-foreground)]"
+              />
+            </label>
+          ) : null}
+        </Panel>
+
+        <Panel
+          icon={Layers}
+          title={`4. How the ${formatWindow(selected.size)} window is used`}
+          hint="Each colour is one part of the prompt. Anything past the end of the bar is cut off."
+        >
+          <BudgetBar budget={budget} textTokens={textTokens} windowSize={selected.size} />
+        </Panel>
+
+        <Panel
+          icon={Scissors}
+          title="5. What the model actually sees"
+          hint="When the prompt is too big, the end of your text is cut off before the model reads it."
+        >
+          {droppedTokens <= 0 ? (
+            <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3 text-[13px] leading-relaxed text-[var(--color-foreground)]">
+              Everything fits. The model sees all {formatNumber(textTokens)} tokens
+              of your text, with {formatNumber(selected.size - totalTokens)} tokens
+              to spare.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-[13px] leading-relaxed text-[var(--color-foreground)]">
+                The model sees the first{" "}
+                <strong>{formatNumber(visibleTokens)}</strong> tokens of your text.
+                The last <strong className="text-[#ffb4a8]">{formatNumber(droppedTokens)}</strong>{" "}
+                tokens ({Math.round((droppedTokens / Math.max(textTokens, 1)) * 100)}%)
+                never reach it.
+              </p>
+              <div className="max-h-80 overflow-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap">
+                <span className="text-[var(--color-secondary)]">
+                  {visibleText.length > CUT_PREVIEW_CHARS ? "…" : ""}
+                  {visibleText.slice(-CUT_PREVIEW_CHARS)}
+                </span>
+                <span className="my-2 flex items-center gap-2 font-sans text-[11.5px] font-medium text-[#ffb4a8]">
+                  <Scissors size={12} />
+                  Cut here — everything below is dropped
+                  <span className="h-px flex-1 border-t border-dashed border-[#d96b5f]/60" />
+                </span>
+                <span className="text-[var(--color-muted)] line-through decoration-[#d96b5f]/50">
+                  {hiddenText.slice(0, CUT_PREVIEW_CHARS)}
+                  {hiddenText.length > CUT_PREVIEW_CHARS * 2 ? "\n\n…\n\n" : ""}
+                  {hiddenText.length > CUT_PREVIEW_CHARS * 2
+                    ? hiddenText.slice(-Math.min(220, hiddenText.length))
+                    : hiddenText.slice(CUT_PREVIEW_CHARS)}
+                </span>
+              </div>
+              {keyFactHidden ? (
+                <p className="flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/5 p-3 text-[13px] leading-relaxed text-[var(--color-foreground)]">
+                  <TriangleAlert size={15} className="mt-0.5 shrink-0 text-amber-400" />
+                  <span>
+                    The key fact (&ldquo;refund within 45 days&rdquo;) was cut off.
+                    Ask this model about refunds and it can&apos;t answer — or
+                    worse, it guesses.
+                  </span>
+                </p>
+              ) : null}
+            </div>
+          )}
+        </Panel>
+
+        <Panel
+          icon={Layers}
+          title="How RAG avoids this"
+          hint="Instead of sending the whole document, RAG sends only the few chunks that answer the question."
+        >
+          <div className="grid gap-2 sm:grid-cols-2">
+            <CompareCard
+              title="Send the whole document"
+              tokens={totalTokens}
+              windowSize={selected.size}
+            />
+            <CompareCard
+              title={`RAG: send the top ${RAG_CHUNKS} chunks`}
+              tokens={ragTokens}
+              windowSize={selected.size}
+            />
+          </div>
+          <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
+            With RAG the prompt stays around {formatNumber(ragTokens)} tokens however
+            long the document is — small enough for every window above, and
+            cheaper and faster too. Bigger windows help, but they don&apos;t
+            replace retrieval.
+          </p>
+          <Link
+            href="/ai-lab/rag-explorer"
+            className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[var(--color-foreground)] underline-offset-4 hover:underline"
+          >
+            Next: see RAG pick the chunks in the RAG Explorer
+            <ArrowRight size={14} />
+          </Link>
+        </Panel>
       </div>
-    </>
+    </div>
+  );
+}
+
+function BudgetBar({
+  budget,
+  textTokens,
+  windowSize,
+}: {
+  budget: Budget;
+  textTokens: number;
+  windowSize: number;
+}) {
+  const parts = [
+    ...BUDGET_PARTS.map((part) => ({
+      label: part.label,
+      tokens: budget[part.key],
+      color: part.color,
+    })),
+    { label: "Your text", tokens: textTokens, color: "bg-[var(--color-foreground)]/80" },
+  ];
+  const total = parts.reduce((sum, part) => sum + part.tokens, 0);
+  // Scale so the window edge is visible even when the prompt overflows it.
+  const scale = Math.max(total, windowSize);
+  const windowEdgePct = (windowSize / scale) * 100;
+  const overflow = Math.max(0, total - windowSize);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="relative pt-5">
+        <span
+          className={cn(
+            "absolute top-0 whitespace-nowrap text-[11px] font-medium text-[var(--color-secondary)]",
+            windowEdgePct > 35 ? "-translate-x-full pr-1" : "pl-1"
+          )}
+          style={{ left: `${windowEdgePct}%` }}
+        >
+          Window ends · {formatWindow(windowSize)}
+        </span>
+        <div className="flex h-6 w-full overflow-hidden rounded-md bg-[var(--color-surface-3)]">
+          {parts.map((part) => (
+            <span
+              key={part.label}
+              className={cn("h-full", part.color)}
+              style={{ width: `${(part.tokens / scale) * 100}%` }}
+              title={`${part.label}: ${formatNumber(part.tokens)} tokens`}
+            />
+          ))}
+        </div>
+        <span
+          className="absolute bottom-0 top-4 w-0.5 bg-[#ffb4a8]"
+          style={{ left: `calc(${windowEdgePct}% - 1px)` }}
+          aria-hidden
+        />
+        {overflow > 0 ? (
+          <span
+            className="absolute bottom-0 h-6 border-l border-dashed border-[#d96b5f]"
+            style={{
+              left: `${windowEdgePct}%`,
+              right: 0,
+              backgroundImage:
+                "repeating-linear-gradient(135deg, rgba(217,107,95,0.35) 0 4px, transparent 4px 8px)",
+            }}
+            aria-hidden
+          />
+        ) : null}
+      </div>
+      <ul className="grid gap-1.5 sm:grid-cols-2">
+        {parts.map((part) => (
+          <li key={part.label} className="flex items-center justify-between gap-2 text-[12px]">
+            <span className="flex items-center gap-2 text-[var(--color-secondary)]">
+              <span className={cn("h-2.5 w-2.5 rounded-sm", part.color)} />
+              {part.label}
+            </span>
+            <span className="font-mono text-[var(--color-foreground)]">
+              {formatNumber(part.tokens)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p
+        className={cn(
+          "text-[12.5px] leading-relaxed",
+          overflow > 0 ? "text-[#ffb4a8]" : "text-[var(--color-secondary)]"
+        )}
+      >
+        {overflow > 0
+          ? `${formatNumber(total)} tokens in a ${formatNumber(windowSize)}-token window: ${formatNumber(overflow)} tokens don't fit (striped area).`
+          : `${formatNumber(total)} of ${formatNumber(windowSize)} tokens used.`}
+      </p>
+    </div>
+  );
+}
+
+function CompareCard({
+  title,
+  tokens,
+  windowSize,
+}: {
+  title: string;
+  tokens: number;
+  windowSize: number;
+}) {
+  const fits = tokens <= windowSize;
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
+      <span className="text-[12.5px] font-medium text-[var(--color-foreground)]">{title}</span>
+      <span className="font-mono text-[18px] text-[var(--color-foreground)]">
+        {formatNumber(tokens)}
+        <span className="ml-1 font-sans text-[12px] text-[var(--color-muted)]">tokens</span>
+      </span>
+      <span
+        className={cn(
+          "w-fit rounded px-1.5 py-0.5 text-[11px] font-medium",
+          fits ? "bg-emerald-400/10 text-emerald-300" : "bg-[#3a221f] text-[#ffb4a8]"
+        )}
+      >
+        {fits ? `Fits in ${formatWindow(windowSize)}` : `Too big for ${formatWindow(windowSize)}`}
+      </span>
+    </div>
   );
 }
 
@@ -487,42 +514,39 @@ function Panel({
   icon: Icon,
   title,
   hint,
-  action,
   children,
 }: {
   icon: React.ComponentType<{ size?: number }>;
   title: string;
   hint: string;
-  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:p-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
-          <span className="mt-[1px] inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-muted)]">
-            <Icon size={14} />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <h2 className="text-[14px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
-              {title}
-            </h2>
-            <p className="text-[12px] leading-relaxed text-[var(--color-muted)]">
-              {hint}
-            </p>
-          </div>
+    <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
+      <div className="mb-3 flex min-w-0 items-start gap-2.5">
+        <span className="mt-[1px] inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-muted)]">
+          <Icon size={14} />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-[14px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
+            {title}
+          </h2>
+          <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
+            {hint}
+          </p>
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
       </div>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   );
 }
 
-function MiniButton({
+function ChipButton({
+  active,
   onClick,
   children,
 }: {
+  active: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -530,10 +554,12 @@ function MiniButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2 py-1 text-[11px]",
-        "text-[var(--color-secondary)] transition-colors",
-        "hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] transition-colors",
+        active
+          ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
+          : "border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
       )}
     >
       {children}
@@ -544,29 +570,12 @@ function MiniButton({
 function StatChip({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2 py-1.5">
-      <p className="text-[10.5px] uppercase tracking-[0.08em] text-[var(--color-muted)]">
+      <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--color-muted)]">
         {label}
       </p>
-      <p className="font-mono text-[12px] font-medium text-[var(--color-foreground)]">
+      <p className="font-mono text-[12.5px] font-medium text-[var(--color-foreground)]">
         {value}
       </p>
-    </div>
-  );
-}
-
-function FlowCard({ title, steps }: { title: string; steps: string[] }) {
-  return (
-    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3">
-      <h3 className="text-[12px] font-medium text-[var(--color-foreground)]">
-        {title}
-      </h3>
-      <ol className="mt-2 flex flex-col gap-1.5">
-        {steps.map((step, index) => (
-          <li key={step} className="text-[12px] text-[var(--color-secondary)]">
-            {index + 1}. {step}
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }
