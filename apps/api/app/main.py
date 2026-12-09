@@ -18,6 +18,7 @@ Design notes:
 
 import asyncio
 import contextlib
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -30,12 +31,23 @@ from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.deployment import validate_deployment_settings
 from app.core.logging import configure_logging
+from app.db.migrate import run_alembic_upgrade_head
 from app.services.keepalive_ping import parse_keepalive_urls, run_keepalive_ping_loop
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     settings: Settings = get_settings()
+
+    # Free Render often skips preDeployCommand — ensure schema is current.
+    if settings.app_env in {"staging", "production"}:
+        try:
+            await asyncio.to_thread(run_alembic_upgrade_head)
+        except Exception:
+            logger.exception("Startup alembic upgrade failed")
+            raise
 
     keepalive_task: asyncio.Task[None] | None = None
     if settings.keepalive_ping_enabled:
