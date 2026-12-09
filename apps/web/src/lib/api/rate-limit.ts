@@ -60,18 +60,37 @@ export function checkRateLimit(
 const DEFAULT_ASSISTANT_LIMIT_PER_MINUTE = 10;
 const ASSISTANT_WINDOW_MS = 60_000;
 
-function assistantLimitPerMinute(): number {
-  const raw = process.env.ASSISTANT_RATE_LIMIT_PER_MINUTE;
+function limitPerMinute(envName: string, fallback: number): number {
+  const raw = process.env[envName];
   if (raw === undefined || raw === "") {
-    return DEFAULT_ASSISTANT_LIMIT_PER_MINUTE;
+    return fallback;
   }
   const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_ASSISTANT_LIMIT_PER_MINUTE;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+function assistantLimitPerMinute(): number {
+  return limitPerMinute(
+    "ASSISTANT_RATE_LIMIT_PER_MINUTE",
+    DEFAULT_ASSISTANT_LIMIT_PER_MINUTE
+  );
 }
 
 export function checkAssistantRateLimit(clientIp: string) {
   return checkRateLimit(`assistant:${clientIp}`, {
     limit: assistantLimitPerMinute(),
+    windowMs: ASSISTANT_WINDOW_MS,
+  });
+}
+
+/**
+ * AI Lab tools get their own bucket so using them does not eat into a
+ * visitor's assistant quota. Defaults to the assistant limit unless
+ * AI_LAB_RATE_LIMIT_PER_MINUTE is set.
+ */
+export function checkAiLabRateLimit(clientIp: string) {
+  return checkRateLimit(`ai-lab:${clientIp}`, {
+    limit: limitPerMinute("AI_LAB_RATE_LIMIT_PER_MINUTE", assistantLimitPerMinute()),
     windowMs: ASSISTANT_WINDOW_MS,
   });
 }

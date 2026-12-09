@@ -8,7 +8,7 @@
 
 import { createBackendUrl } from "@/lib/api/backend-url";
 import {
-  checkAssistantRateLimit,
+  checkAiLabRateLimit,
   getRequestClientIp,
 } from "@/lib/api/rate-limit";
 import type { RagExplorerRequest } from "@/lib/api/contracts/ai-lab";
@@ -59,10 +59,11 @@ export async function POST(request: Request) {
   }
 
   const clientIp = getRequestClientIp(request);
-  const rateLimit = checkAssistantRateLimit(clientIp);
+  // Separate bucket from the site assistant (see checkAiLabRateLimit).
+  const rateLimit = checkAiLabRateLimit(clientIp);
   if (!rateLimit.allowed) {
     return Response.json(
-      { error: "Too many requests. Please wait before trying again." },
+      { error: "Too many AI Lab requests. Please wait a minute before trying again." },
       {
         status: 429,
         headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
