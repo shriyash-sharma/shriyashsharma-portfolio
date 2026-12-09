@@ -4,6 +4,7 @@ import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PublicContentDetail } from "@/components/content/public-content-detail";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
+import { AiLabPromo } from "@/features/ai-lab-learn";
 import { ContextualAssistantCta } from "@/features/assistant";
 import { buildContentMetadata } from "@/lib/seo/content-metadata";
 import { blogPostingJsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
@@ -83,6 +84,7 @@ export default async function BlogPostPage({ params }: RouteContext) {
               `How does "${post.title}" relate to the rest of the portfolio?`,
             ]}
           />
+          <AiLabPromo className="mt-12" />
         </Section>
       </PageShell>
     </>

@@ -5,6 +5,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { PublicProjectList } from "@/components/content/public-project-list";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
+import { AiLabPromo } from "@/features/ai-lab-learn";
 import { hasBackendUrl } from "@/lib/api/backend-url";
 import { getProjects } from "@/lib/services/project-service";
 
@@ -39,6 +40,7 @@ export default async function ProjectsPage() {
             projects={projects}
             backendConfigured={backendConfigured}
           />
+          <AiLabPromo className="mt-12" />
         </Section>
       </PageShell>
     </>
