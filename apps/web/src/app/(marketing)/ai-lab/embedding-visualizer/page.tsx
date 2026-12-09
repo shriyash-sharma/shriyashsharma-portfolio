@@ -85,11 +85,10 @@ export default function EmbeddingVisualizerPage() {
                 nearest neighbors, and see how vector search retrieves meaning
                 instead of keywords.
               </p>
-              <p className="max-w-3xl text-[13.5px] leading-relaxed text-[var(--color-muted)]">
-                This page includes an interactive scatter plot plus a full
-                educational guide on embeddings explained, semantic similarity,
-                embedding visualization, and embeddings in RAG—written for
-                search engines and readers alike.
+              <p className="max-w-3xl text-[13.5px] leading-relaxed text-[var(--color-secondary)]">
+                Click any dot to see its closest and farthest neighbours, add a
+                word to see where it lands, or compare two words. A short guide
+                below explains how it works.
               </p>
             </header>
 
