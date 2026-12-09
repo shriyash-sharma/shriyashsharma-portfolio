@@ -56,9 +56,10 @@ export default function AiLabPage() {
               </p>
               <p className="text-[13.5px] leading-relaxed text-[var(--color-secondary)]">
                 New to this? Go in order — each tool builds on the last:
-                embeddings, then semantic search, then context windows, and
-                finally the full RAG pipeline. Every tool opens with a
-                ready-made example, so you can start with one click.
+                embeddings, semantic search and context windows lead up to the
+                full RAG pipeline, then vector search, prompts and agents go
+                deeper. Every tool opens with a ready-made example, so you can
+                start with one click.
               </p>
             </header>
 
