@@ -67,7 +67,7 @@ export function VectorSearchExplorer() {
       <Panel
         icon={Search}
         title="1. Pick a question"
-        hint="Each question has a precomputed query vector. Search compares it with all 24 document vectors."
+        hint="Each question has already been turned into a vector: a list of numbers that stands for its meaning. The search compares it with 24 documents that were turned into vectors the same way."
       >
         <div className="flex flex-wrap gap-1.5">
           {VECTOR_QUERIES.map((item, index) => (
@@ -86,18 +86,18 @@ export function VectorSearchExplorer() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-[15px] font-medium text-[var(--color-foreground)]">
             {mode === "exact"
-              ? `Exact search checked all ${VECTOR_DOCS.length} documents`
-              : `Approximate search checked ${run.compared} of ${VECTOR_DOCS.length} documents and found ${found} of the ${exact.results.length} best matches`}
+              ? `Full search checked all ${VECTOR_DOCS.length} documents`
+              : `Fast search checked ${run.compared} of ${VECTOR_DOCS.length} documents and found ${found} of the ${exact.results.length} best matches`}
           </span>
-          {mode === "approximate" ? (
+          {mode === "approximate" && run.compared < VECTOR_DOCS.length ? (
             <span className="text-[12.5px] text-[var(--color-secondary)]">
-              ~{speedup.toFixed(speedup >= 2 ? 0 : 1)}× less work · recall {found}/{exact.results.length}
+              about {speedup.toFixed(speedup >= 2 ? 0 : 1)}× less work
             </span>
           ) : null}
         </div>
         <p className="mt-2 text-[13px] leading-relaxed text-[var(--color-secondary)]">
           {mode === "approximate" && missed.length
-            ? `Missed: ${missed.map((doc) => `“${doc.text}”`).join(", ")} — it lives in a bucket that wasn't searched. `
+            ? `It missed ${missed.map((doc) => `“${doc.text}”`).join(" and ")}, because ${missed.length > 1 ? "they are" : "it is"} in a bucket it didn't search. `
             : ""}
           {query.lesson}
         </p>
@@ -108,8 +108,8 @@ export function VectorSearchExplorer() {
         <section className="flex flex-col gap-3 lg:col-span-6">
           <Panel
             icon={Gauge}
-            title="The vector space"
-            hint="Each dot is a document's vector. The arrow is your query. A smaller angle means a higher cosine similarity."
+            title="The map"
+            hint="Each dot is a document. The line from the middle is your question. The closer a dot is to the line, the better it matches."
           >
             <div className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-background)]">
               <svg viewBox="0 0 100 100" className="aspect-square w-full" role="img" aria-label="Query vector and document vectors on a circle">
@@ -167,7 +167,7 @@ export function VectorSearchExplorer() {
               </svg>
             </div>
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-[var(--color-secondary)]">
-              <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#6ee7a0]" /> True top-{topK} (exact)</li>
+              <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#6ee7a0]" /> Best {topK} (full search)</li>
               <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-[var(--color-foreground)]" /> Returned</li>
               <li className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--color-secondary)] opacity-30" /> Not checked</li>
             </ul>
@@ -176,13 +176,13 @@ export function VectorSearchExplorer() {
 
         {/* Controls + results */}
         <section className="flex flex-col gap-4 lg:col-span-6">
-          <Panel icon={SlidersHorizontal} title="2. Tune the search" hint="Change one setting at a time and watch the results and the verdict.">
+          <Panel icon={SlidersHorizontal} title="2. Change the settings" hint="Change one thing at a time and watch the list and the summary above.">
             <div className="grid grid-cols-2 gap-1.5">
               <Chip active={mode === "exact"} onClick={() => setMode("exact")}>
-                Exact (check everything)
+                Full search (check every document)
               </Chip>
               <Chip active={mode === "approximate"} onClick={() => setMode("approximate")}>
-                Approximate (check nearby buckets)
+                Fast search (check nearby buckets only)
               </Chip>
             </div>
             {mode === "approximate" ? (
@@ -194,32 +194,32 @@ export function VectorSearchExplorer() {
                 max={VECTOR_BUCKETS.length}
                 step={1}
                 onChange={setProbe}
-                hint="More buckets = better recall but more work. Real indexes call this nprobe (IVF) or ef (HNSW)."
+                hint="The documents are grouped into buckets by topic. Searching more buckets finds more of the best matches, but it takes more work. Real vector databases have a setting like this."
               />
             ) : null}
             <Slider
-              label="Top-k"
+              label="Number of results (top-k)"
               value={topK}
               display={`${topK} results`}
               min={1}
               max={8}
               step={1}
               onChange={setTopK}
-              hint="How many of the closest documents to return."
+              hint="Top-k means you get back the k closest documents. Here k is this number."
             />
             <Slider
-              label="Similarity threshold"
+              label="Minimum score"
               value={threshold}
               display={pct(threshold)}
               min={0}
               max={0.95}
               step={0.05}
               onChange={setThreshold}
-              hint="Results below this cosine similarity are dropped, even if top-k allows them."
+              hint="Anything that scores lower than this is dropped, even if there's room for it."
             />
           </Panel>
 
-          <Panel icon={Search} title="3. Ranked results" hint="Sorted by cosine similarity to the query.">
+          <Panel icon={Search} title="3. Results" hint="Best match first. The score shows how close each document is to your question.">
             <ol className="flex flex-col gap-1.5">
               {ranked.map((doc, index) => (
                 <ResultRow
@@ -233,7 +233,7 @@ export function VectorSearchExplorer() {
             </ol>
             {run.results.length === 0 ? (
               <p className="text-[12.5px] text-[var(--color-secondary)]">
-                Nothing passes the threshold — lower it to see results.
+                Nothing scores high enough. Lower the minimum score to see results.
               </p>
             ) : null}
           </Panel>
@@ -244,24 +244,24 @@ export function VectorSearchExplorer() {
         <article className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
           <h2 className="text-[14px] font-medium text-[var(--color-foreground)]">How this works</h2>
           <ul className="mt-2 flex flex-col gap-2 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            <li><strong className="text-[var(--color-foreground)]">Cosine similarity</strong> scores how closely two vectors point the same way: 100% = same direction, 0% = at right angles.</li>
-            <li><strong className="text-[var(--color-foreground)]">Exact search</strong> compares the query with every vector. Perfect results, but slow with millions of documents.</li>
-            <li><strong className="text-[var(--color-foreground)]">Approximate search</strong> (IVF, HNSW) only checks the most promising part of the index — far faster, occasionally missing a result.</li>
+            <li><strong className="text-[var(--color-foreground)]">The score</strong> is called cosine similarity. It checks how closely two vectors point the same way. 100% means the same direction. 0% means they have nothing in common.</li>
+            <li><strong className="text-[var(--color-foreground)]">Full search</strong> compares your question with every document. You always get the true best matches. With millions of documents, though, it gets slow.</li>
+            <li><strong className="text-[var(--color-foreground)]">Fast search</strong> (also called approximate search) only checks the most likely part of the collection. It&apos;s much quicker, but now and then it misses a good match.</li>
           </ul>
           <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--color-muted)]">
-            The vectors here are hand-placed 2D teaching vectors and the query vectors are precomputed; everything runs in your browser. Real embeddings have hundreds of dimensions, but the ranking works the same way.
+            The vectors here are simple ones I placed by hand, and the question vectors were worked out in advance. Everything runs in your browser. Real vectors have hundreds of numbers each, but the ranking works the same way.
           </p>
         </article>
         <article className="flex flex-col rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
           <h2 className="text-[14px] font-medium text-[var(--color-foreground)]">Where this fits</h2>
           <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            Every RAG system runs this search to pick the chunks it sends to the AI. Tuning top-k, the threshold and the index settings is how teams trade answer quality against speed and cost.
+            RAG is when an AI looks things up before it answers. A RAG system runs this kind of search to choose which pieces of text to give the AI. Teams change these settings to balance good answers against speed and cost.
           </p>
           <Link
             href="/ai-lab/prompt-engineering-lab"
             className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[13px] font-medium text-[var(--color-foreground)] underline-offset-4 hover:underline"
           >
-            Next: see how the prompt changes the answer
+            Next: see how the wording of a prompt changes the answer
             <ArrowRight size={14} />
           </Link>
         </article>
