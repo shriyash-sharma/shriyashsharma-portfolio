@@ -111,6 +111,12 @@ export const pageSeo = {
       "See how vector search ranks documents by cosine similarity, how top-k and thresholds change results, and why approximate indexes trade recall for speed.",
     path: "/ai-lab/vector-search-explorer",
   },
+  aiLabPromptEngineeringLab: {
+    title: "Prompt Engineering Lab",
+    description:
+      "Compare five versions of the same prompt side by side — role, few-shot examples, output format and step-by-step reasoning — and see what each changes.",
+    path: "/ai-lab/prompt-engineering-lab",
+  },
 } as const;
 
 export type PageSeoKey = keyof typeof pageSeo;
