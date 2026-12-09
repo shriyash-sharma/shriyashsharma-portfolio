@@ -152,3 +152,101 @@ export const EMBEDDING_DATA_BOUNDS = {
   minY: 1.8,
   maxY: 7.6,
 };
+
+/**
+ * Extra words visitors can add to the map. Like the base data, their positions
+ * are hand-placed in the same 2D projection (precomputed, not a live model
+ * call). Several are deliberately ambiguous so visitors can see a word land
+ * between clusters.
+ */
+export type ExtraConcept = EmbeddingConcept & {
+  /** Why it lands where it does, shown after the word is added. */
+  note: string;
+};
+
+export const EMBEDDING_EXTRA_CONCEPTS: ExtraConcept[] = [
+  {
+    text: "Puppy",
+    category: "Animal",
+    x: 2.15,
+    y: 3.45,
+    note: "Lands right next to Dog: a different word with almost the same meaning.",
+  },
+  {
+    text: "Horse",
+    category: "Animal",
+    x: 3.4,
+    y: 2.6,
+    note: "An animal people also ride, so it drifts toward the vehicles.",
+  },
+  {
+    text: "Jaguar",
+    category: "Animal",
+    x: 3.7,
+    y: 2.55,
+    note: "Both a big cat and a car brand, so it sits between the two clusters.",
+  },
+  {
+    text: "Airplane",
+    category: "Vehicle",
+    x: 5.2,
+    y: 2.6,
+    note: "A way to travel, so it joins the vehicles.",
+  },
+  {
+    text: "Bicycle",
+    category: "Vehicle",
+    x: 6.4,
+    y: 2.5,
+    note: "Joins the vehicles even though it has no engine — meaning, not features.",
+  },
+  {
+    text: "Python",
+    category: "Technology",
+    x: 7.4,
+    y: 6.0,
+    note: "Also a snake, but in tech writing it means the language, so it lands with the tools.",
+  },
+  {
+    text: "MySQL",
+    category: "Technology",
+    x: 7.55,
+    y: 6.6,
+    note: "Lands beside PostgreSQL: both are relational databases.",
+  },
+  {
+    text: "Chatbot",
+    category: "AI",
+    x: 4.5,
+    y: 6.55,
+    note: "Lands near LLM, the model a chatbot is built on.",
+  },
+  {
+    text: "Startup",
+    category: "Business",
+    x: 8.95,
+    y: 3.7,
+    note: "Joins the business cluster next to SaaS.",
+  },
+  {
+    text: "Invoice",
+    category: "Business",
+    x: 9.4,
+    y: 2.6,
+    note: "Billing vocabulary, so it sits near CRM and task tools.",
+  },
+];
+
+/** The farthest concepts, to contrast with the nearest neighbours. */
+export function farthestConcepts(
+  concept: EmbeddingConcept,
+  k = 2,
+  dataset = EMBEDDING_VISUALIZER_DATA
+): EmbeddingConcept[] {
+  return dataset
+    .filter((item) => item.text !== concept.text)
+    .map((item) => ({ item, score: projectionSimilarity(concept, item) }))
+    .sort((a, b) => a.score - b.score)
+    .slice(0, k)
+    .map(({ item }) => item);
+}

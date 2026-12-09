@@ -4,36 +4,38 @@ import * as React from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowDown,
+  ArrowRight,
   Boxes,
-  Filter,
   GitCompareArrows,
   Layers,
-  MousePointer2,
+  Plus,
   Search,
   Sparkles,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import {
   CATEGORY_COLORS,
   CATEGORY_LABELS,
   EMBEDDING_CATEGORIES,
   EMBEDDING_DATA_BOUNDS,
+  EMBEDDING_EXTRA_CONCEPTS,
   EMBEDDING_VISUALIZER_DATA,
+  farthestConcepts,
   nearestNeighbors,
   projectionSimilarity,
   similarityLabel,
   type EmbeddingCategory,
   type EmbeddingConcept,
+  type ExtraConcept,
 } from "@/lib/ai-lab/embedding-visualizer";
 
 const SVG_SIZE = 100;
 const PADDING = 10;
 const MIN_SCALE = 0.6;
 const MAX_SCALE = 3.5;
+const NEUTRAL_DOT = "#9a9a9a";
 
 function toSvgCoords(x: number, y: number): { cx: number; cy: number } {
   const rangeX = EMBEDDING_DATA_BOUNDS.maxX - EMBEDDING_DATA_BOUNDS.minX;
@@ -52,40 +54,50 @@ function formatPercent(score: number): string {
   return `${Math.round(score * 100)}%`;
 }
 
+const DEFAULT_SELECTED = EMBEDDING_VISUALIZER_DATA[0]; // Dog
+const DEFAULT_COMPARE =
+  EMBEDDING_VISUALIZER_DATA.find((item) => item.text === "Car") ??
+  EMBEDDING_VISUALIZER_DATA[1];
+
 export function EmbeddingVisualizer() {
-  const [selected, setSelected] = React.useState<EmbeddingConcept>(
-    EMBEDDING_VISUALIZER_DATA[0]
-  );
-  const [compareWith, setCompareWith] = React.useState<EmbeddingConcept>(
-    EMBEDDING_VISUALIZER_DATA[1]
-  );
+  const [added, setAdded] = React.useState<ExtraConcept[]>([]);
+  const [selected, setSelected] = React.useState<EmbeddingConcept>(DEFAULT_SELECTED);
+  const [compareWith, setCompareWith] = React.useState<EmbeddingConcept>(DEFAULT_COMPARE);
   const [hovered, setHovered] = React.useState<EmbeddingConcept | null>(null);
   const [activeCategories, setActiveCategories] = React.useState<
     Set<EmbeddingCategory>
   >(() => new Set(EMBEDDING_CATEGORIES));
+  const [showColors, setShowColors] = React.useState(true);
+  const [showAllLabels, setShowAllLabels] = React.useState(false);
+  const [newWord, setNewWord] = React.useState("");
+  const [addMessage, setAddMessage] = React.useState<string | null>(null);
   const [view, setView] = React.useState({ scale: 1, tx: 0, ty: 0 });
   const [isPanning, setIsPanning] = React.useState(false);
   const panStart = React.useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const svgRef = React.useRef<SVGSVGElement>(null);
 
-  const visibleConcepts = React.useMemo(
-    () =>
-      EMBEDDING_VISUALIZER_DATA.filter((item) =>
-        activeCategories.has(item.category)
-      ),
-    [activeCategories]
+  const allConcepts = React.useMemo(
+    () => [...EMBEDDING_VISUALIZER_DATA, ...added],
+    [added]
   );
-
+  const visibleConcepts = React.useMemo(
+    () => allConcepts.filter((item) => activeCategories.has(item.category)),
+    [allConcepts, activeCategories]
+  );
   const neighbors = React.useMemo(
     () => nearestNeighbors(selected, 4, visibleConcepts),
     [selected, visibleConcepts]
   );
-
-  const comparisonScore = React.useMemo(
-    () => projectionSimilarity(selected, compareWith),
-    [selected, compareWith]
+  const farthest = React.useMemo(
+    () => farthestConcepts(selected, 2, visibleConcepts),
+    [selected, visibleConcepts]
   );
+  const comparisonScore = projectionSimilarity(selected, compareWith);
   const comparisonTier = similarityLabel(comparisonScore);
+  const selectedExtra = added.find((item) => item.text === selected.text);
+  const remainingExtras = EMBEDDING_EXTRA_CONCEPTS.filter(
+    (extra) => !added.some((item) => item.text === extra.text)
+  );
 
   const toggleCategory = React.useCallback((category: EmbeddingCategory) => {
     setActiveCategories((prev) => {
@@ -100,10 +112,6 @@ export function EmbeddingVisualizer() {
     });
   }, []);
 
-  const resetView = React.useCallback(() => {
-    setView({ scale: 1, tx: 0, ty: 0 });
-  }, []);
-
   const zoomBy = React.useCallback((factor: number) => {
     setView((prev) => ({
       ...prev,
@@ -111,69 +119,167 @@ export function EmbeddingVisualizer() {
     }));
   }, []);
 
-  const handleWheel = React.useCallback(
-    (event: React.WheelEvent<SVGSVGElement>) => {
-      event.preventDefault();
-      const factor = event.deltaY > 0 ? 0.92 : 1.08;
-      zoomBy(factor);
-    },
-    [zoomBy]
-  );
-
-  const handlePointerDown = React.useCallback(
-    (event: React.PointerEvent<SVGSVGElement>) => {
-      if (event.button !== 0) return;
-      setIsPanning(true);
-      panStart.current = {
-        x: event.clientX,
-        y: event.clientY,
-        tx: view.tx,
-        ty: view.ty,
-      };
-      event.currentTarget.setPointerCapture(event.pointerId);
-    },
-    [view.tx, view.ty]
-  );
-
-  const handlePointerMove = React.useCallback(
-    (event: React.PointerEvent<SVGSVGElement>) => {
-      if (!isPanning) return;
-      const dx = event.clientX - panStart.current.x;
-      const dy = event.clientY - panStart.current.y;
-      setView((prev) => ({
-        ...prev,
-        tx: panStart.current.tx + dx,
-        ty: panStart.current.ty + dy,
-      }));
-    },
-    [isPanning]
-  );
-
-  const handlePointerUp = React.useCallback(
-    (event: React.PointerEvent<SVGSVGElement>) => {
-      setIsPanning(false);
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    },
-    []
-  );
-
   const selectConcept = React.useCallback((concept: EmbeddingConcept) => {
     setSelected(concept);
     setCompareWith((prev) =>
-      prev.text === concept.text ? EMBEDDING_VISUALIZER_DATA[1] : prev
+      prev.text === concept.text ? DEFAULT_SELECTED : prev
     );
   }, []);
 
+  function addWord(raw: string) {
+    const word = raw.trim();
+    if (!word) return;
+    const existing = allConcepts.find(
+      (item) => item.text.toLowerCase() === word.toLowerCase()
+    );
+    if (existing) {
+      setActiveCategories((prev) => new Set(prev).add(existing.category));
+      selectConcept(existing);
+      setAddMessage(`${existing.text} is already on the map — selected it for you.`);
+      setNewWord("");
+      return;
+    }
+    const extra = EMBEDDING_EXTRA_CONCEPTS.find(
+      (item) => item.text.toLowerCase() === word.toLowerCase()
+    );
+    if (!extra) {
+      setAddMessage(
+        `This demo uses precomputed positions, so it can't place "${word}" yet. Try one of the suggested words.`
+      );
+      return;
+    }
+    setAdded((prev) => [...prev, extra]);
+    setActiveCategories((prev) => new Set(prev).add(extra.category));
+    setSelected(extra);
+    setAddMessage(null);
+    setNewWord("");
+  }
+
+  // Wheel zooms only with Ctrl/⌘ held, so normal scrolling still moves the
+  // page. A native non-passive listener is needed so preventDefault() can stop
+  // the browser's own page zoom on Ctrl + scroll.
+  React.useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoomBy(event.deltaY > 0 ? 0.92 : 1.08);
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  }, [zoomBy]);
+
+  function handlePointerDown(event: React.PointerEvent<SVGSVGElement>) {
+    if (event.button !== 0 || view.scale === 1) return;
+    setIsPanning(true);
+    panStart.current = { x: event.clientX, y: event.clientY, tx: view.tx, ty: view.ty };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handlePointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (!isPanning) return;
+    const dx = event.clientX - panStart.current.x;
+    const dy = event.clientY - panStart.current.y;
+    setView((prev) => ({
+      ...prev,
+      tx: panStart.current.tx + dx,
+      ty: panStart.current.ty + dy,
+    }));
+  }
+
+  function handlePointerUp(event: React.PointerEvent<SVGSVGElement>) {
+    if (!isPanning) return;
+    setIsPanning(false);
+    event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+
+  const dotColor = (concept: EmbeddingConcept) =>
+    showColors ? CATEGORY_COLORS[concept.category] : NEUTRAL_DOT;
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-4 lg:grid-cols-12">
-        <section className="flex flex-col gap-3 lg:col-span-3">
-          <Panel
-            icon={Filter}
-            title="Concept list"
-            hint="Browse curated concepts grouped by semantic category. Click to inspect."
+    <div className="flex flex-col gap-6 pb-16">
+      {/* Controls */}
+      <Panel
+        icon={Plus}
+        title="Add a word and see where it lands"
+        hint="Words with similar meaning land close together. Try an ambiguous one like Jaguar or Python."
+      >
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            addWord(newWord);
+          }}
+        >
+          <input
+            value={newWord}
+            onChange={(event) => setNewWord(event.target.value)}
+            list="embedding-extra-words"
+            placeholder="Type a word, e.g. Puppy"
+            aria-label="Word to add"
+            className={cn(
+              "h-10 min-w-0 flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-[13.5px]",
+              "text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]",
+              "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
+            )}
+          />
+          <datalist id="embedding-extra-words">
+            {remainingExtras.map((extra) => (
+              <option key={extra.text} value={extra.text} />
+            ))}
+          </datalist>
+          <button
+            type="submit"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-3)] px-4 text-[13px] font-medium text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-2)]"
           >
-            <div className="flex flex-wrap gap-1.5">
+            <Plus size={14} />
+            Add to map
+          </button>
+        </form>
+        {remainingExtras.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {remainingExtras.map((extra) => (
+              <button
+                key={extra.text}
+                type="button"
+                onClick={() => addWord(extra.text)}
+                className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 py-1 text-[12px] text-[var(--color-secondary)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+              >
+                + {extra.text}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {addMessage ? (
+          <p className="text-[12.5px] text-[var(--color-secondary)]" aria-live="polite">
+            {addMessage}
+          </p>
+        ) : null}
+      </Panel>
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Map */}
+        <section className="flex flex-col gap-3 lg:col-span-7">
+          <Panel
+            icon={Boxes}
+            title="The embedding map"
+            hint="Each dot is a word. Click one to see its closest and farthest neighbours."
+            action={
+              <div className="flex items-center gap-1.5">
+                <MiniButton onClick={() => zoomBy(1.15)} label="Zoom in">
+                  <ZoomIn size={12} />
+                </MiniButton>
+                <MiniButton onClick={() => zoomBy(0.87)} label="Zoom out">
+                  <ZoomOut size={12} />
+                </MiniButton>
+                <MiniButton onClick={() => setView({ scale: 1, tx: 0, ty: 0 })} label="Reset view">
+                  Reset
+                </MiniButton>
+              </div>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
               {EMBEDDING_CATEGORIES.map((category) => {
                 const active = activeCategories.has(category);
                 return (
@@ -181,8 +287,9 @@ export function EmbeddingVisualizer() {
                     key={category}
                     type="button"
                     onClick={() => toggleCategory(category)}
+                    aria-pressed={active}
                     className={cn(
-                      "rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                      "rounded-full border px-2.5 py-1 text-[12px] transition-colors",
                       active
                         ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
                         : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted)]"
@@ -190,141 +297,75 @@ export function EmbeddingVisualizer() {
                   >
                     <span
                       className="mr-1.5 inline-block h-2 w-2 rounded-full"
-                      style={{ backgroundColor: CATEGORY_COLORS[category] }}
+                      style={{ backgroundColor: showColors ? CATEGORY_COLORS[category] : NEUTRAL_DOT }}
                     />
                     {CATEGORY_LABELS[category]}
                   </button>
                 );
               })}
             </div>
-            <div className="max-h-[420px] space-y-1.5 overflow-auto pr-1">
-              {visibleConcepts.map((concept) => (
-                <button
-                  key={concept.text}
-                  type="button"
-                  onClick={() => selectConcept(concept)}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
-                    selected.text === concept.text
-                      ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)]"
-                      : "border-[var(--color-border)] bg-[var(--color-background)] hover:border-[var(--color-border-strong)]"
-                  )}
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: CATEGORY_COLORS[concept.category] }}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[12.5px] font-medium text-[var(--color-foreground)]">
-                      {concept.text}
-                    </span>
-                    <span className="text-[10.5px] text-[var(--color-muted)]">
-                      {concept.category}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </Panel>
-        </section>
 
-        <section className="flex flex-col gap-3 lg:col-span-6">
-          <Panel
-            icon={Boxes}
-            title="Embedding space"
-            hint="Pre-projected 2D map of semantic clusters. Scroll to zoom, drag to pan, click a point to select."
-            action={
-              <div className="flex items-center gap-1.5">
-                <MiniButton onClick={() => zoomBy(1.15)}>
-                  <ZoomIn size={11} />
-                </MiniButton>
-                <MiniButton onClick={() => zoomBy(0.87)}>
-                  <ZoomOut size={11} />
-                </MiniButton>
-                <MiniButton onClick={resetView}>Reset</MiniButton>
-              </div>
-            }
-          >
             <div className="relative overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-background)]">
               <svg
                 ref={svgRef}
                 viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`}
                 className={cn(
-                  "aspect-square w-full touch-none select-none",
-                  isPanning ? "cursor-grabbing" : "cursor-grab"
+                  "aspect-square w-full select-none",
+                  view.scale !== 1 && (isPanning ? "cursor-grabbing" : "cursor-grab")
                 )}
-                onWheel={handleWheel}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerLeave={handlePointerUp}
                 role="img"
-                aria-label="Embedding space scatter plot showing semantic clusters"
+                aria-label="Embedding map: words placed by meaning, with similar words close together"
               >
-                <rect
-                  x={0}
-                  y={0}
-                  width={SVG_SIZE}
-                  height={SVG_SIZE}
-                  fill="transparent"
-                />
                 <g
                   transform={`translate(${view.tx / 4} ${view.ty / 4}) scale(${view.scale})`}
                   style={{ transformOrigin: "50px 50px" }}
                 >
                   {[20, 40, 60, 80].map((pos) => (
                     <g key={pos} className="text-[var(--color-border)]">
-                      <line
-                        x1={pos}
-                        y1={PADDING}
-                        x2={pos}
-                        y2={SVG_SIZE - PADDING}
-                        stroke="currentColor"
-                        strokeWidth={0.15}
-                        strokeDasharray="1 1"
-                        opacity={0.5}
-                      />
-                      <line
-                        x1={PADDING}
-                        y1={pos}
-                        x2={SVG_SIZE - PADDING}
-                        y2={pos}
-                        stroke="currentColor"
-                        strokeWidth={0.15}
-                        strokeDasharray="1 1"
-                        opacity={0.5}
-                      />
+                      <line x1={pos} y1={PADDING} x2={pos} y2={SVG_SIZE - PADDING} stroke="currentColor" strokeWidth={0.15} strokeDasharray="1 1" opacity={0.5} />
+                      <line x1={PADDING} y1={pos} x2={SVG_SIZE - PADDING} y2={pos} stroke="currentColor" strokeWidth={0.15} strokeDasharray="1 1" opacity={0.5} />
                     </g>
                   ))}
+                  {/* Lines from the selected word to its nearest neighbours */}
+                  {neighbors.map((neighbor) => {
+                    const from = toSvgCoords(selected.x, selected.y);
+                    const to = toSvgCoords(neighbor.x, neighbor.y);
+                    return (
+                      <line
+                        key={`link-${neighbor.text}`}
+                        x1={from.cx}
+                        y1={from.cy}
+                        x2={to.cx}
+                        y2={to.cy}
+                        stroke="var(--color-foreground)"
+                        strokeWidth={0.2}
+                        opacity={0.45}
+                      />
+                    );
+                  })}
                   {visibleConcepts.map((concept) => {
                     const { cx, cy } = toSvgCoords(concept.x, concept.y);
                     const isSelected = selected.text === concept.text;
                     const isHovered = hovered?.text === concept.text;
-                    const isNeighbor = neighbors.some(
-                      (n) => n.text === concept.text
-                    );
+                    const isNeighbor = neighbors.some((n) => n.text === concept.text);
+                    const isAdded = added.some((item) => item.text === concept.text);
+                    const showLabel = showAllLabels || isSelected || isHovered || isNeighbor || isAdded;
                     const radius = isSelected ? 2.2 : isHovered ? 1.9 : 1.5;
                     return (
                       <g key={concept.text}>
-                        {isNeighbor && !isSelected ? (
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={3.2}
-                            fill={CATEGORY_COLORS[concept.category]}
-                            opacity={0.15}
-                          />
+                        {isAdded ? (
+                          <circle cx={cx} cy={cy} r={3} fill="none" stroke="var(--color-foreground)" strokeWidth={0.3} strokeDasharray="0.8 0.6" />
                         ) : null}
                         <circle
                           cx={cx}
                           cy={cy}
                           r={radius}
-                          fill={CATEGORY_COLORS[concept.category]}
-                          stroke={
-                            isSelected
-                              ? "var(--color-foreground)"
-                              : "transparent"
-                          }
+                          fill={dotColor(concept)}
+                          stroke={isSelected ? "var(--color-foreground)" : "transparent"}
                           strokeWidth={0.5}
                           className="transition-all duration-150"
                           onMouseEnter={() => setHovered(concept)}
@@ -335,247 +376,223 @@ export function EmbeddingVisualizer() {
                           }}
                           style={{ cursor: "pointer" }}
                         />
-                        {(isSelected || isHovered) && (
+                        {showLabel ? (
                           <text
                             x={cx}
-                            y={cy - 3}
+                            y={cy - 2.6}
                             textAnchor="middle"
-                            fontSize={2.4}
-                            fill="var(--color-foreground)"
+                            fontSize={isSelected ? 2.6 : 2.1}
+                            fill={isSelected ? "var(--color-foreground)" : "var(--color-secondary)"}
                             className="pointer-events-none font-medium"
                           >
                             {concept.text}
                           </text>
-                        )}
+                        ) : null}
                       </g>
                     );
                   })}
                 </g>
               </svg>
-              {hovered && hovered.text !== selected.text ? (
-                <div className="pointer-events-none absolute left-3 top-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[11px] text-[var(--color-foreground)] shadow-sm">
-                  {hovered.text} · {hovered.category}
-                </div>
-              ) : null}
             </div>
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
-              <MousePointer2 size={12} />
-              {visibleConcepts.length} concepts visible · clusters emerge by
-              category
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                <ToggleChip active={!showColors} onClick={() => setShowColors((v) => !v)}>
+                  Hide category colours
+                </ToggleChip>
+                <ToggleChip active={showAllLabels} onClick={() => setShowAllLabels((v) => !v)}>
+                  Show all labels
+                </ToggleChip>
+              </div>
+              <span className="text-[11.5px] text-[var(--color-muted)]">
+                Ctrl/⌘ + scroll to zoom · drag to pan when zoomed
+              </span>
+            </div>
+            {!showColors ? (
+              <p className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
+                Without colours you can still see the groups. That&apos;s the
+                point: an embedding model is never told the categories — the
+                clusters come from meaning alone.
+              </p>
+            ) : null}
           </Panel>
         </section>
 
-        <section className="flex flex-col gap-3 lg:col-span-3">
+        {/* Selected word + comparison */}
+        <section className="flex flex-col gap-4 lg:col-span-5">
           <Panel
             icon={Sparkles}
-            title="Selected concept"
-            hint="Nearest neighbors reveal how embeddings group meaning."
+            title={`Selected: ${selected.text}`}
+            hint={`Category: ${selected.category}`}
           >
-            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3">
-              <p className="text-[10.5px] uppercase tracking-[0.08em] text-[var(--color-muted)]">
-                Concept
+            {selectedExtra ? (
+              <p className="rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface-3)] p-3 text-[12.5px] leading-relaxed text-[var(--color-foreground)]">
+                {selectedExtra.note}
               </p>
-              <p className="text-[15px] font-medium text-[var(--color-foreground)]">
-                {selected.text}
-              </p>
-              <p className="mt-1 text-[12px] text-[var(--color-secondary)]">
-                Category: {selected.category}
-              </p>
-            </div>
-            <div>
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
-                Nearest concepts
-              </p>
-              <ul className="space-y-1.5">
-                {neighbors.map((neighbor) => (
-                  <li key={neighbor.text}>
-                    <button
-                      type="button"
-                      onClick={() => selectConcept(neighbor)}
-                      className="flex w-full items-center justify-between rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5 text-left hover:border-[var(--color-border-strong)]"
-                    >
-                      <span className="text-[12px] text-[var(--color-foreground)]">
-                        {neighbor.text}
-                      </span>
-                      <span className="font-mono text-[10.5px] text-[var(--color-muted)]">
-                        {formatPercent(
-                          projectionSimilarity(selected, neighbor)
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <p className="text-[12px] leading-relaxed text-[var(--color-secondary)]">
-              These concepts appear close together because embeddings capture
-              semantic meaning—not spelling. Animals cluster with animals;
-              databases cluster with infrastructure tools.
+            ) : null}
+            <NeighborList
+              title="Closest in meaning"
+              items={neighbors}
+              selected={selected}
+              onPick={selectConcept}
+              dotColor={dotColor}
+            />
+            <NeighborList
+              title="Farthest away"
+              items={farthest}
+              selected={selected}
+              onPick={selectConcept}
+              dotColor={dotColor}
+            />
+            <p className="text-[12px] leading-relaxed text-[var(--color-muted)]">
+              Similarity here is the distance on this simplified 2D map. Real
+              embeddings compare hundreds of numbers, but the idea is the same:
+              close = similar meaning.
             </p>
+          </Panel>
+
+          <Panel
+            icon={GitCompareArrows}
+            title="Compare any two words"
+            hint="Pick two words to see how similar an embedding model thinks they are."
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ConceptPicker
+                label="Word A"
+                value={selected}
+                options={allConcepts}
+                onChange={selectConcept}
+                exclude={compareWith.text}
+              />
+              <ConceptPicker
+                label="Word B"
+                value={compareWith}
+                options={allConcepts}
+                onChange={setCompareWith}
+                exclude={selected.text}
+              />
+            </div>
+            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[14px] font-medium text-[var(--color-foreground)]">
+                  {selected.text} ↔ {compareWith.text}
+                </span>
+                <span className={cn("rounded px-2 py-0.5 text-[11px] font-medium", comparisonTier.colorClass)}>
+                  {comparisonTier.label}
+                </span>
+                <span className="font-mono text-[12px] text-[var(--color-secondary)]">
+                  {formatPercent(comparisonScore)}
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 rounded-full bg-[var(--color-surface-3)]">
+                <div
+                  className="h-full rounded-full bg-[var(--color-foreground)]"
+                  style={{ width: `${Math.max(comparisonScore * 100, 2)}%` }}
+                />
+              </div>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
+                {comparisonTier.explanation}
+              </p>
+            </div>
           </Panel>
         </section>
       </div>
-
-      <Panel
-        icon={GitCompareArrows}
-        title="Similarity demonstration"
-        hint="Pick two concepts to compare semantic proximity in the projected vector space."
-      >
-        <div className="grid gap-4 md:grid-cols-2">
-          <ConceptPicker
-            label="Concept A"
-            value={selected}
-            onChange={setSelected}
-            exclude={compareWith.text}
-          />
-          <ConceptPicker
-            label="Concept B"
-            value={compareWith}
-            onChange={setCompareWith}
-            exclude={selected.text}
-          />
-        </div>
-        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[14px] font-medium text-[var(--color-foreground)]">
-              {selected.text}
-            </span>
-            <span className="text-[var(--color-muted)]">↔</span>
-            <span className="text-[14px] font-medium text-[var(--color-foreground)]">
-              {compareWith.text}
-            </span>
-            <span
-              className={cn(
-                "rounded px-2 py-0.5 text-[11px] font-medium",
-                comparisonTier.colorClass
-              )}
-            >
-              {comparisonTier.label}
-            </span>
-            <span className="font-mono text-[12px] text-[var(--color-muted)]">
-              {formatPercent(comparisonScore)} similarity
-            </span>
-          </div>
-          <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            {comparisonTier.explanation}
-          </p>
-        </div>
-      </Panel>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Panel
           icon={Layers}
           title="What is an embedding?"
-          hint="From raw text to searchable vectors."
+          hint="From text to numbers a computer can compare."
         >
-          <FlowDiagram
-            steps={[
-              "Text",
-              "Embedding Model",
-              "Vector Representation",
-              "Similarity Search",
-            ]}
-          />
+          <FlowRow steps={["Text", "Embedding model", "List of numbers (vector)", "Compare by distance"]} />
           <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            An embedding model reads text and outputs a list of numbers—a
-            vector. Each dimension encodes learned patterns about meaning,
-            context, and relationships. Similar texts produce vectors that sit
-            near each other, which is what you see in the scatter plot above.
+            An embedding model reads text and outputs a list of numbers. Texts
+            with similar meaning get similar numbers, so they land near each
+            other — which is what the map shows. Real models use 384 to 3,000+
+            numbers per text; this map squeezes that into 2D so you can see it.
           </p>
         </Panel>
 
         <Panel
           icon={Search}
-          title="Why embeddings matter"
-          hint="Keyword search vs. semantic search."
+          title="Why this matters"
+          hint="Searching by meaning instead of exact words."
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <CompareCard
-              title="Keyword search: Car"
-              misses={["Vehicle", "Automobile", "Sedan"]}
-              tone="limit"
-            />
-            <CompareCard
-              title="Semantic search: Car"
-              hits={["Vehicle", "Automobile", "Transport"]}
-              tone="win"
-            />
+            <CompareCard title="Keyword search for “Car”" label="Misses" items={["Vehicle", "Automobile", "Sedan"]} tone="limit" />
+            <CompareCard title="Semantic search for “Car”" label="Finds" items={["Vehicle", "Automobile", "Transport"]} tone="win" />
           </div>
           <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            Keyword search only matches literal terms. Semantic search uses
-            embeddings to understand intent and return conceptually relevant
-            results—even when vocabulary differs.
+            Because similar meanings sit close together, a search can find
+            &ldquo;automobile&rdquo; when you type &ldquo;car&rdquo;. That is
+            semantic search, and it&apos;s how RAG finds the right passages.
           </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link
+              href="/ai-lab/semantic-search-playground"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-foreground)] underline-offset-4 hover:underline"
+            >
+              Next: try semantic search
+              <ArrowRight size={14} />
+            </Link>
+            <Link
+              href="/ai-lab/rag-explorer"
+              className="inline-flex items-center gap-1.5 text-[13px] text-[var(--color-secondary)] underline-offset-4 hover:text-[var(--color-foreground)] hover:underline"
+            >
+              See it in the RAG Explorer
+            </Link>
+          </div>
         </Panel>
       </div>
+    </div>
+  );
+}
 
-      <Panel
-        icon={ArrowDown}
-        title="RAG connection"
-        hint="How embeddings power retrieval before generation."
-      >
-        <FlowDiagram
-          steps={[
-            "Documents",
-            "Chunking",
-            "Embeddings",
-            "Vector Search",
-            "Retrieved Chunks",
-            "LLM",
-          ]}
-        />
-        <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-          RAG pipelines embed document chunks once, then retrieve the closest
-          vectors at query time. The LLM receives only high-signal excerpts—
-          grounded answers without sending entire corpora into the context
-          window.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button asChild variant="secondary" size="sm">
-            <Link href="/ai-lab/semantic-search-playground">
-              Try Semantic Search Playground →
-            </Link>
-          </Button>
-          <Button asChild variant="secondary" size="sm">
-            <Link href="/ai-lab/rag-explorer">Try RAG Explorer →</Link>
-          </Button>
-        </div>
-      </Panel>
-
-      <Panel
-        icon={Boxes}
-        title="Vector space explained"
-        hint="This map is a simplified 2D projection of much larger vectors."
-      >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            "Semantics",
-            "Context",
-            "Relationships",
-            "Latent meaning",
-          ].map((dimension) => (
-            <div
-              key={dimension}
-              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2.5"
-            >
-              <p className="text-[12px] font-medium text-[var(--color-foreground)]">
-                {dimension}
-              </p>
-              <p className="mt-1 text-[11px] text-[var(--color-muted)]">
-                Encoded across hundreds or thousands of dimensions
-              </p>
-            </div>
-          ))}
-        </div>
-        <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-          Production embedding models output vectors with 384, 768, 1,536, or more
-          dimensions. Humans cannot visualize that many axes, so tools like this
-          one project vectors into 2D for intuition. Distances here approximate
-          real semantic similarity—the clustering pattern is what matters, not
-          the exact coordinates.
-        </p>
-      </Panel>
+function NeighborList({
+  title,
+  items,
+  selected,
+  onPick,
+  dotColor,
+}: {
+  title: string;
+  items: EmbeddingConcept[];
+  selected: EmbeddingConcept;
+  onPick: (concept: EmbeddingConcept) => void;
+  dotColor: (concept: EmbeddingConcept) => string;
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]">
+        {title}
+      </p>
+      <ul className="space-y-1.5">
+        {items.map((item) => {
+          const score = projectionSimilarity(selected, item);
+          return (
+            <li key={item.text}>
+              <button
+                type="button"
+                onClick={() => onPick(item)}
+                className="flex w-full items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--color-border-strong)]"
+              >
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dotColor(item) }} />
+                <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--color-foreground)]">
+                  {item.text}
+                </span>
+                <span className="h-1.5 w-16 shrink-0 rounded-full bg-[var(--color-surface-3)]">
+                  <span
+                    className="block h-full rounded-full bg-[var(--color-foreground)]"
+                    style={{ width: `${Math.max(score * 100, 3)}%` }}
+                  />
+                </span>
+                <span className="w-9 shrink-0 text-right font-mono text-[11.5px] text-[var(--color-secondary)]">
+                  {formatPercent(score)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -583,25 +600,25 @@ export function EmbeddingVisualizer() {
 function ConceptPicker({
   label,
   value,
+  options,
   onChange,
   exclude,
 }: {
   label: string;
   value: EmbeddingConcept;
+  options: EmbeddingConcept[];
   onChange: (concept: EmbeddingConcept) => void;
   exclude: string;
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]">
         {label}
       </span>
       <select
         value={value.text}
         onChange={(event) => {
-          const concept = EMBEDDING_VISUALIZER_DATA.find(
-            (item) => item.text === event.target.value
-          );
+          const concept = options.find((item) => item.text === event.target.value);
           if (concept) onChange(concept);
         }}
         className={cn(
@@ -610,28 +627,28 @@ function ConceptPicker({
           "focus-visible:border-[var(--color-border-strong)] focus-visible:outline-none"
         )}
       >
-        {EMBEDDING_VISUALIZER_DATA.filter((item) => item.text !== exclude).map(
-          (concept) => (
+        {options
+          .filter((item) => item.text !== exclude)
+          .map((concept) => (
             <option key={concept.text} value={concept.text}>
               {concept.text} ({concept.category})
             </option>
-          )
-        )}
+          ))}
       </select>
     </label>
   );
 }
 
-function FlowDiagram({ steps }: { steps: string[] }) {
+function FlowRow({ steps }: { steps: string[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {steps.map((step, index) => (
         <React.Fragment key={step}>
-          <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--color-foreground)]">
+          <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--color-foreground)]">
             {step}
           </span>
           {index < steps.length - 1 ? (
-            <span className="text-[var(--color-muted)]">↓</span>
+            <ArrowRight size={12} className="text-[var(--color-muted)]" aria-hidden />
           ) : null}
         </React.Fragment>
       ))}
@@ -641,35 +658,26 @@ function FlowDiagram({ steps }: { steps: string[] }) {
 
 function CompareCard({
   title,
-  misses,
-  hits,
+  label,
+  items,
   tone,
 }: {
   title: string;
-  misses?: string[];
-  hits?: string[];
+  label: string;
+  items: string[];
   tone: "limit" | "win";
 }) {
-  const items = misses ?? hits ?? [];
-  const label = misses ? "Misses" : "Finds";
   return (
     <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] p-3">
-      <p className="text-[12px] font-medium text-[var(--color-foreground)]">
-        {title}
-      </p>
-      <p className="mt-2 text-[10.5px] uppercase tracking-[0.08em] text-[var(--color-muted)]">
+      <p className="text-[12.5px] font-medium text-[var(--color-foreground)]">{title}</p>
+      <p className="mt-2 text-[11px] uppercase tracking-[0.08em] text-[var(--color-muted)]">
         {label}
       </p>
       <ul className="mt-1 space-y-1">
         {items.map((item) => (
           <li
             key={item}
-            className={cn(
-              "text-[12px]",
-              tone === "limit"
-                ? "text-[#ffb4a8]"
-                : "text-[#b8f7d0]"
-            )}
+            className={cn("text-[12.5px]", tone === "limit" ? "text-[#ffb4a8]" : "text-[#b8f7d0]")}
           >
             {item}
           </li>
@@ -693,7 +701,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:p-4">
+    <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2.5">
           <span className="mt-[1px] inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-muted)]">
@@ -703,7 +711,7 @@ function Panel({
             <h2 className="text-[14px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
               {title}
             </h2>
-            <p className="text-[12px] leading-relaxed text-[var(--color-muted)]">
+            <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
               {hint}
             </p>
           </div>
@@ -717,8 +725,36 @@ function Panel({
 
 function MiniButton({
   onClick,
+  label,
   children,
 }: {
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "inline-flex h-7 items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2 text-[11.5px]",
+        "text-[var(--color-secondary)] transition-colors",
+        "hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ToggleChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -726,10 +762,12 @@ function MiniButton({
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2 py-1 text-[11px]",
-        "text-[var(--color-secondary)] transition-colors",
-        "hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+        "rounded-full border px-2.5 py-1 text-[12px] transition-colors",
+        active
+          ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
+          : "border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
       )}
     >
       {children}
