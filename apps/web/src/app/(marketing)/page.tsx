@@ -8,6 +8,7 @@ import {
 import { buildMetadata } from "@/lib/seo/metadata";
 import { homePageJsonLdGraph } from "@/lib/seo/json-ld";
 import { PageShell } from "@/components/layout/page-shell";
+import { AiLabPromo } from "@/features/ai-lab-learn";
 import { HeroSection } from "@/features/home/components/hero-section";
 import { FeaturedProjectsSection } from "@/features/home/components/featured-projects-section";
 import { CaseStudiesSection } from "@/features/home/components/case-studies-section";
@@ -44,6 +45,7 @@ export default async function HomePage() {
           backendConfigured={backendConfigured}
         />
         <AssistantSection />
+        <AiLabPromo standalone />
         <TechnologiesSection />
         <ContactCtaSection />
       </PageShell>

@@ -5,6 +5,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { PublicContentList } from "@/components/content/public-content-list";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
+import { AiLabPromo } from "@/features/ai-lab-learn";
 import { getBlogPosts, hasPublishedBlogPosts } from "@/lib/services/content-service";
 
 export const revalidate = 300;
@@ -39,6 +40,7 @@ export default async function BlogPage() {
             hrefBase="/blog"
             emptyLabel="No published posts yet."
           />
+          <AiLabPromo className="mt-12" />
         </Section>
       </PageShell>
     </>
