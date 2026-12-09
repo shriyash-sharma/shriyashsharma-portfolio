@@ -21,9 +21,11 @@ from app.api.routes import (
     health,
     platform,
     search,
+    visitor_presence,
 )
 from app.api.routes.admin import content as admin_content
 from app.api.routes.admin import media as admin_media
+from app.api.routes.admin import visitors as admin_visitors
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -32,6 +34,8 @@ api_router.include_router(content.router)
 api_router.include_router(search.router)
 api_router.include_router(assistant.router)
 api_router.include_router(ai_lab.router)
+api_router.include_router(visitor_presence.router)
 api_router.include_router(auth.router)
 api_router.include_router(admin_content.router)
 api_router.include_router(admin_media.router)
+api_router.include_router(admin_visitors.router)

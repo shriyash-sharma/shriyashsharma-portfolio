@@ -11,6 +11,7 @@ from app.db.database_url import prepare_asyncpg_database_url
 from app.db.models import AdminUser
 from app.db.models import ContentItem
 from app.db.models import KnowledgeChunk, KnowledgeDocument
+from app.db.models import WebsiteVisitorPresence
 
 config = context.config
 settings = get_settings()
@@ -24,6 +25,7 @@ _ = ContentItem
 _ = AdminUser
 _ = KnowledgeDocument
 _ = KnowledgeChunk
+_ = WebsiteVisitorPresence
 
 
 def run_migrations_offline() -> None:

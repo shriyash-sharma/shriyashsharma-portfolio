@@ -84,6 +84,24 @@ export function Footer({ reserveLauncherSpace = false, showBlog = false }: Foote
             >
               {siteConfig.author.email}
             </EmailLink>
+            <Link
+              href="/privacy"
+              className={cn(
+                "inline-flex min-h-9 items-center text-[12px] text-[var(--color-muted)]",
+                "transition-colors duration-[140ms] hover:text-[var(--color-secondary)]"
+              )}
+            >
+              Privacy
+            </Link>
+            <Link
+              href="/terms"
+              className={cn(
+                "inline-flex min-h-9 items-center text-[12px] text-[var(--color-muted)]",
+                "transition-colors duration-[140ms] hover:text-[var(--color-secondary)]"
+              )}
+            >
+              Terms
+            </Link>
           </div>
           </div>
         </div>
