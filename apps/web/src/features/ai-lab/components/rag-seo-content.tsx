@@ -136,7 +136,7 @@ export function RagSeoContent() {
             context below&quot;), the retrieved passages, and your question. The
             language model — here, Groq running{" "}
             <code className="rounded bg-[var(--color-surface-2)] px-1 py-0.5 font-mono text-[12.5px]">
-              llama-3.3-70b-versatile
+              openai/gpt-oss-120b
             </code>{" "}
             — then writes an answer using only that evidence, often citing which
             chunk it used.

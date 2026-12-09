@@ -69,7 +69,19 @@ class OpenAICompatibleChatProvider(LLMProvider):
 
         data = response.json()
         try:
-            return str(data["choices"][0]["message"]["content"]).strip()
+            message = data["choices"][0]["message"]
+            content = message.get("content")
+            if content is not None and str(content).strip():
+                return str(content).strip()
+            # Some reasoning models may return empty content with a
+            # reasoning/tool payload; prefer any textual fallback.
+            for key in ("reasoning", "refusal"):
+                fallback = message.get(key)
+                if fallback is not None and str(fallback).strip():
+                    return str(fallback).strip()
+            raise RuntimeError(
+                f"{self._name} returned empty message content: {data}"
+            )
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError(
                 f"{self._name} returned an unexpected response shape: {data}"

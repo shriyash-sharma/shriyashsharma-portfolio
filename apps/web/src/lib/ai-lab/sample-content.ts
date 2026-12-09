@@ -183,7 +183,7 @@ something is not covered.
 
 Finally, the grounded prompt is sent to the language model — in many production
 systems, a fast model served by an inference provider such as Groq running
-llama-3.3-70b-versatile. The model reads the system instructions, the retrieved
+openai/gpt-oss-120b. The model reads the system instructions, the retrieved
 context, and the question, then writes a concise answer using only the evidence
 it was given.
 

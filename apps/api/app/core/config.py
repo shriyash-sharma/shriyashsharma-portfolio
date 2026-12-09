@@ -51,7 +51,9 @@ class Settings(BaseSettings):
 
     # LLM (Groq preferred; OpenAI fallback)
     llm_provider: Literal["groq", "openai"] = "groq"
-    llm_model: str = "llama-3.3-70b-versatile"
+    # Groq retired llama-3.3-70b-versatile for free/developer tiers on 2026-08-16.
+    # Use a current production model ID from https://console.groq.com/docs/models
+    llm_model: str = "openai/gpt-oss-120b"
     llm_temperature: float = 0.2
     llm_max_tokens: int = 700
     groq_api_key: SecretStr | None = None
