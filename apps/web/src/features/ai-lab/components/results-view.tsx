@@ -1,8 +1,10 @@
 "use client";
 
+import * as React from "react";
 import {
   ArrowRight,
   Boxes,
+  Database,
   Layers,
   ListOrdered,
   MessageCircleQuestion,
@@ -15,6 +17,10 @@ import type { RagExplorerResponse } from "@/lib/api/contracts/ai-lab";
 import { StepCard, StepConnector } from "./step-card";
 import { MetricsBar } from "./metrics-bar";
 import { highlightTerms, questionTerms } from "./highlight";
+import { RAG_PIPELINE_STAGES } from "./pipeline-overview";
+
+/** How many chunks the chunking step lists before "Show all". */
+const CHUNK_PREVIEW_COUNT = 6;
 
 function formatVector(values: number[], withEllipsis = true): string {
   if (!values.length) return "[ ]";
@@ -23,21 +29,101 @@ function formatVector(values: number[], withEllipsis = true): string {
   }]`;
 }
 
+/** DOM id of the retrieved-chunk card with the given rank (1-based). */
+function retrievedAnchor(rank: number): string {
+  return `rag-retrieved-${rank}`;
+}
+
+/** Step card id for a pipeline stage, kept in sync with the overview map. */
+function stepAnchor(index: number): string {
+  return RAG_PIPELINE_STAGES[index]?.anchor ?? `rag-step-${index + 1}`;
+}
+
 export function ResultsView({ result }: { result: RagExplorerResponse }) {
   const terms = questionTerms(result.query);
   const topScore = result.retrieved[0]?.score ?? 0;
   const fullVector =
     result.embedding.query_vector_full ?? result.embedding.query_vector_preview;
+  const retrievedChunkIndexes = new Set(
+    result.retrieved.map((item) => item.chunk_index)
+  );
+  const [showAllChunks, setShowAllChunks] = React.useState(false);
+  const visibleChunks = showAllChunks
+    ? result.chunks
+    : result.chunks.slice(0, CHUNK_PREVIEW_COUNT);
+  const hiddenChunkCount = result.chunks.length - visibleChunks.length;
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Answer first: most visitors want this before the details. */}
+      <section
+        className="rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-5 sm:p-6"
+        aria-label="Answer"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--color-foreground)]">
+            <Sparkles size={16} />
+            Answer
+          </span>
+          <MatchStrengthBadge topScore={topScore} />
+        </div>
+        <div className="mt-3 text-[14px] leading-relaxed text-[var(--color-foreground)] whitespace-pre-wrap">
+          <AnswerText text={result.answer.text} sourceCount={result.retrieved.length} />
+        </div>
+        {result.retrieved.length ? (
+          <div className="mt-4 flex flex-col gap-1.5">
+            <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+              Sources from your text
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {result.retrieved.map((item) => (
+                <a
+                  key={item.rank}
+                  href={`#${retrievedAnchor(item.rank)}`}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 py-1 text-[11.5px]",
+                    "text-[var(--color-secondary)] transition-colors",
+                    "hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+                  )}
+                >
+                  <span className="font-mono font-medium text-[var(--color-foreground)]">
+                    [{item.rank}]
+                  </span>
+                  Chunk #{item.chunk_index}
+                  <span className="font-mono text-[var(--color-muted)]">
+                    {Math.round(item.score * 100)}%
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {!result.answer.implemented ? (
+          <p className="mt-3 text-[11.5px] text-[var(--color-muted)]">
+            The retrieval steps ran; only the final generation requires a
+            configured model.
+          </p>
+        ) : null}
+      </section>
+
+      <div className="mt-2 flex flex-col gap-1">
+        <h2 className="text-[15px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
+          How this answer was made
+        </h2>
+        <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
+          Every step of the RAG pipeline, in order. Each step has a one-line
+          summary — open &ldquo;Learn more&rdquo; for the details.
+        </p>
+      </div>
+
       <MetricsBar result={result} />
 
       <StepCard
+        id={stepAnchor(0)}
         step={1}
-        title="Query"
+        title="Question"
         icon={MessageCircleQuestion}
-        summary="The question you want answered from the content."
+        plain="This is what you asked. Everything below is about answering it from your text."
         explainer={
           <p>
             Everything starts with the user&apos;s question. RAG never sends just
@@ -54,9 +140,11 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
       <StepConnector />
 
       <StepCard
+        id={stepAnchor(1)}
         step={2}
         title="Chunking"
         icon={Layers}
+        plain="Your text is cut into small pieces that overlap a little, so each piece holds one idea."
         summary={`${result.chunks.length} chunk${
           result.chunks.length === 1 ? "" : "s"
         } · size ${result.chunk_size} · overlap ${result.chunk_overlap}`}
@@ -85,26 +173,27 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
           <Badge label="Total chunks" value={String(result.chunks.length)} />
         </div>
         <div className="flex flex-col gap-2">
-          {result.chunks.map((chunk) => (
+          {visibleChunks.map((chunk) => (
             <details
               key={chunk.index}
               className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)]"
             >
               <summary className="flex cursor-pointer list-none flex-col gap-1.5 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-3 text-[12.5px]">
-                  <span className="flex items-center gap-2 font-medium text-[var(--color-foreground)]">
+                  <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--color-foreground)]">
                     <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 font-mono text-[11px]">
                       #{chunk.index}
                     </span>
-                    {chunk.heading_path ? (
-                      <span className="text-[var(--color-muted)]">
-                        {chunk.heading_path}
+                    <span className="truncate text-[var(--color-muted)]">
+                      {chunk.heading_path || "Chunk"}
+                    </span>
+                    {retrievedChunkIndexes.has(chunk.index) ? (
+                      <span className="shrink-0 rounded border border-[var(--color-border-strong)] px-1.5 py-0.5 text-[10.5px] text-[var(--color-foreground)]">
+                        Retrieved
                       </span>
-                    ) : (
-                      <span className="text-[var(--color-muted)]">Chunk</span>
-                    )}
+                    ) : null}
                   </span>
-                  <span className="flex items-center gap-2 font-mono text-[11px] text-[var(--color-muted)]">
+                  <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--color-muted)]">
                     <span>{chunk.char_count} ch</span>
                     <span aria-hidden>·</span>
                     <span>~{chunk.token_estimate} tok</span>
@@ -120,14 +209,31 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
             </details>
           ))}
         </div>
+        {result.chunks.length > CHUNK_PREVIEW_COUNT ? (
+          <button
+            type="button"
+            onClick={() => setShowAllChunks((previous) => !previous)}
+            className={cn(
+              "mt-2 w-full rounded-lg border border-dashed border-[var(--color-border)] px-3 py-2 text-[12px] font-medium",
+              "text-[var(--color-secondary)] transition-colors",
+              "hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+            )}
+          >
+            {showAllChunks
+              ? "Show fewer chunks"
+              : `Show all ${result.chunks.length} chunks (${hiddenChunkCount} more)`}
+          </button>
+        ) : null}
       </StepCard>
 
       <StepConnector />
 
       <StepCard
+        id={stepAnchor(2)}
         step={3}
         title="Embeddings"
         icon={Boxes}
+        plain="Each piece, and your question, is turned into a list of numbers that captures its meaning."
         summary={`${result.embedding.model} · ${result.embedding.dimensions} dimensions`}
         explainer={
           <>
@@ -205,9 +311,75 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
       <StepConnector />
 
       <StepCard
+        id={stepAnchor(3)}
         step={4}
+        title="Indexing"
+        icon={Database}
+        plain="The vectors are stored in an index so they can be searched quickly."
+        summary={`${result.embedding.chunk_count} vectors · ${result.embedding.dimensions} dimensions each · in-memory index`}
+        explainer={
+          <>
+            <p>
+              <Term>What:</Term> Every chunk vector is saved in an index, next to
+              the chunk text it came from. Searching later means looking up
+              vectors in this index.
+            </p>
+            <p>
+              <Term>In this demo:</Term> your document is small, so its vectors
+              are kept in the server&apos;s memory and the search checks every one
+              of them (an exact search).
+            </p>
+            <p>
+              <Term>In production:</Term> vectors are stored once, when documents
+              are added, in a vector database such as pgvector, Pinecone or
+              Qdrant. Approximate nearest-neighbor indexes like HNSW let it
+              search millions of vectors in milliseconds.
+            </p>
+          </>
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Stat label="Vectors stored" value={String(result.embedding.chunk_count)} />
+          <Stat label="Numbers per vector" value={String(result.embedding.dimensions)} />
+          <Stat label="Index type" value="In-memory, exact" />
+        </div>
+        <div className="mt-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
+          <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
+            The index · one box per chunk vector
+          </span>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {result.chunks.map((chunk) => {
+              const isRetrieved = retrievedChunkIndexes.has(chunk.index);
+              return (
+                <span
+                  key={chunk.index}
+                  title={`Chunk #${chunk.index}${isRetrieved ? " (retrieved)" : ""}`}
+                  className={cn(
+                    "flex h-7 min-w-7 items-center justify-center rounded px-1 font-mono text-[10.5px]",
+                    isRetrieved
+                      ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
+                      : "border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-muted)]"
+                  )}
+                >
+                  {chunk.index}
+                </span>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-[var(--color-muted)]">
+            Filled boxes are the chunks the search picked in the next step.
+          </p>
+        </div>
+      </StepCard>
+
+      <StepConnector />
+
+      <StepCard
+        id={stepAnchor(4)}
+        step={5}
         title="Vector Search"
         icon={Search}
+        plain="Your question's vector is compared with every stored vector to find the closest meanings."
         summary={`Top-${result.vector_search.top_k} of ${result.vector_search.total_chunks} chunks · ${result.vector_search.search_ms.toFixed(
           1
         )} ms`}
@@ -268,9 +440,11 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
       <StepConnector />
 
       <StepCard
-        step={5}
+        id={stepAnchor(5)}
+        step={6}
         title="Retrieved Chunks"
         icon={ListOrdered}
+        plain="These best-matching pieces become the evidence the AI is allowed to use."
         summary="Highest-scoring chunks become the grounding context."
         explainer={
           <p>
@@ -286,12 +460,13 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
           {result.retrieved.map((item) => (
             <div
               key={item.rank}
-              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3.5"
+              id={retrievedAnchor(item.rank)}
+              className="scroll-mt-24 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3.5 target:border-[var(--color-border-strong)] target:bg-[var(--color-surface-3)]"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-[12.5px] font-medium text-[var(--color-foreground)]">
                   <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 font-mono text-[11px]">
-                    Rank {item.rank}
+                    [{item.rank}]
                   </span>
                   Chunk #{item.chunk_index}
                   <span className="font-mono text-[11px] text-[var(--color-muted)]">
@@ -314,9 +489,11 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
       <StepConnector />
 
       <StepCard
-        step={6}
+        id={stepAnchor(6)}
+        step={7}
         title="Prompt Construction"
         icon={Terminal}
+        plain="The rules, the evidence and your question are combined into one message for the AI."
         summary={`Final prompt is ${result.prompt.total_chars.toLocaleString()} characters.`}
         explainer={
           <p>
@@ -351,15 +528,18 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
       <StepConnector />
 
       <StepCard
-        step={7}
+        id={stepAnchor(7)}
+        step={8}
         title="Final Answer"
         icon={Sparkles}
+        plain="The AI writes an answer using only that evidence, and cites it as [1], [2]…"
         summary={`${result.answer.provider} · ${result.answer.model}`}
         explainer={
           <p>
             The grounded prompt is sent to the language model, which writes an
             answer using only the retrieved evidence. Because the facts come from
-            your content, the response stays accurate and traceable.
+            your content, the response stays accurate and traceable. Click a
+            citation like [1] to see the chunk it came from.
           </p>
         }
       >
@@ -370,19 +550,48 @@ export function ResultsView({ result }: { result: RagExplorerResponse }) {
           />
           <Stat label="Length" value={`${result.answer.text.length} ch`} />
           <Stat label="Sources used" value={String(result.retrieved.length)} />
-          <ConfidenceStat topScore={topScore} />
+          <MatchStrengthStat topScore={topScore} />
         </div>
         <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-4 text-[13.5px] leading-relaxed text-[var(--color-foreground)] whitespace-pre-wrap">
-          {result.answer.text}
+          <AnswerText text={result.answer.text} sourceCount={result.retrieved.length} />
         </div>
-        {!result.answer.implemented ? (
-          <p className="mt-2 text-[11.5px] text-[var(--color-muted)]">
-            The retrieval steps ran locally; only the final generation requires a
-            configured model.
-          </p>
-        ) : null}
       </StepCard>
     </div>
+  );
+}
+
+/**
+ * Renders the model's answer, turning citations like "[2]" into links to the
+ * matching retrieved chunk. Numbers outside the retrieved range stay plain text.
+ */
+function AnswerText({
+  text,
+  sourceCount,
+}: {
+  text: string;
+  sourceCount: number;
+}) {
+  const parts = text.split(/(\[\d+\])/g);
+  return (
+    <>
+      {parts.map((part, index) => {
+        const match = /^\[(\d+)\]$/.exec(part);
+        const rank = match ? Number(match[1]) : 0;
+        if (match && rank >= 1 && rank <= sourceCount) {
+          return (
+            <a
+              key={index}
+              href={`#${retrievedAnchor(rank)}`}
+              className="rounded bg-[var(--color-surface-3)] px-1 font-mono text-[0.85em] text-[var(--color-foreground)] underline-offset-2 hover:underline"
+              title={`Jump to source [${rank}]`}
+            >
+              [{rank}]
+            </a>
+          );
+        }
+        return <React.Fragment key={index}>{part}</React.Fragment>;
+      })}
+    </>
   );
 }
 
@@ -428,37 +637,61 @@ function Stat({
   );
 }
 
-function ConfidenceStat({ topScore }: { topScore: number }) {
-  const { label, tone } = confidence(topScore);
+const MATCH_STRENGTH_HINT =
+  "How closely the best chunk matched your question. It measures retrieval, not whether the answer is correct.";
+
+function MatchStrengthDot({ tone }: { tone: MatchTone }) {
   return (
-    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
+    <span
+      className={cn(
+        "h-2 w-2 rounded-full",
+        tone === "high"
+          ? "bg-emerald-400"
+          : tone === "medium"
+            ? "bg-amber-400"
+            : "bg-[var(--color-muted)]"
+      )}
+    />
+  );
+}
+
+function MatchStrengthBadge({ topScore }: { topScore: number }) {
+  const { label, tone } = matchStrength(topScore);
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 py-1 text-[11px] text-[var(--color-secondary)]"
+      title={MATCH_STRENGTH_HINT}
+    >
+      <MatchStrengthDot tone={tone} />
+      Source match: {label}
+    </span>
+  );
+}
+
+function MatchStrengthStat({ topScore }: { topScore: number }) {
+  const { label, tone } = matchStrength(topScore);
+  return (
+    <div
+      className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3"
+      title={MATCH_STRENGTH_HINT}
+    >
       <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-[var(--color-muted)]">
-        Confidence
+        Source match
       </span>
       <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[var(--color-foreground)]">
-        <span
-          className={cn(
-            "h-2 w-2 rounded-full",
-            tone === "high"
-              ? "bg-emerald-400"
-              : tone === "medium"
-                ? "bg-amber-400"
-                : "bg-[var(--color-muted)]"
-          )}
-        />
+        <MatchStrengthDot tone={tone} />
         {label}
       </p>
     </div>
   );
 }
 
-function confidence(topScore: number): {
-  label: string;
-  tone: "high" | "medium" | "low";
-} {
-  if (topScore >= 0.6) return { label: "High", tone: "high" };
+type MatchTone = "high" | "medium" | "low";
+
+function matchStrength(topScore: number): { label: string; tone: MatchTone } {
+  if (topScore >= 0.6) return { label: "Strong", tone: "high" };
   if (topScore >= 0.3) return { label: "Medium", tone: "medium" };
-  return { label: "Low", tone: "low" };
+  return { label: "Weak", tone: "low" };
 }
 
 function SimilarityRow({

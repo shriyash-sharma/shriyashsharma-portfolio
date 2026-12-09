@@ -15,11 +15,24 @@ import {
   RAG_EXPLORER_MIN_CHUNK_SIZE,
   RAG_EXPLORER_SAMPLE_CONTENT,
 } from "@/lib/ai-lab/sample-content";
-import { PipelineOverview } from "./pipeline-overview";
+import {
+  PipelineOverview,
+  RAG_PIPELINE_LAST_STAGE,
+  RAG_PIPELINE_STAGES,
+} from "./pipeline-overview";
 import { ResultsView } from "./results-view";
 
 type Status = "idle" | "loading" | "done" | "error";
 type Toast = { id: number; message: string };
+
+const MIN_CONTENT_CHARS = 20;
+const MIN_QUESTION_CHARS = 3;
+/**
+ * How often the loading view moves to the next pipeline stage. The backend runs
+ * the whole pipeline in one request, so this is a guided walkthrough of the
+ * steps while the request is in flight, not live progress.
+ */
+const LOADING_STAGE_INTERVAL_MS = 1600;
 
 export function RagExplorer({
   maxContentChars = RAG_EXPLORER_MAX_CONTENT_CHARS,
@@ -40,9 +53,11 @@ export function RagExplorer({
   const [status, setStatus] = React.useState<Status>("idle");
   const [error, setError] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<RagExplorerResponse | null>(null);
+  const [loadingStage, setLoadingStage] = React.useState(0);
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const toastIdRef = React.useRef(0);
   const contentLimitToastShownRef = React.useRef(false);
+  const resultsRef = React.useRef<HTMLDivElement>(null);
 
   const showToast = React.useCallback((message: string) => {
     const id = toastIdRef.current + 1;
@@ -53,10 +68,40 @@ export function RagExplorer({
     }, 3200);
   }, []);
 
+  // Walk through the pipeline stages while the request is running.
+  React.useEffect(() => {
+    if (status !== "loading") return;
+    const timer = window.setInterval(() => {
+      setLoadingStage((previous) =>
+        Math.min(previous + 1, RAG_PIPELINE_LAST_STAGE)
+      );
+    }, LOADING_STAGE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [status]);
+
+  // On small screens the results sit below the form, so bring them into view.
+  React.useEffect(() => {
+    if (status !== "done" && status !== "loading") return;
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [status]);
+
+  const trimmedContentLength = content.trim().length;
+  const trimmedQuestionLength = question.trim().length;
+
+  const disabledReason =
+    status === "loading"
+      ? null
+      : trimmedContentLength < MIN_CONTENT_CHARS
+        ? `Add at least ${MIN_CONTENT_CHARS} characters of content, or click "Load sample".`
+        : trimmedQuestionLength < MIN_QUESTION_CHARS
+          ? "Type a question, or pick one of the examples above."
+          : null;
+
   const canSubmit =
-    content.trim().length >= 20 &&
-    content.trim().length <= maxContentChars &&
-    question.trim().length >= 3 &&
+    trimmedContentLength >= MIN_CONTENT_CHARS &&
+    trimmedContentLength <= maxContentChars &&
+    trimmedQuestionLength >= MIN_QUESTION_CHARS &&
     status !== "loading";
 
   const handleContentPaste = React.useCallback(
@@ -67,7 +112,7 @@ export function RagExplorer({
       const projectedLength = target.value.length - selectionLength + pasted.length;
       if (projectedLength > maxContentChars) {
         showToast(
-          `Content limit is ${maxContentChars} characters.`
+          `Content limit is ${maxContentChars} characters. Extra text was cut off.`
         );
       }
     },
@@ -78,6 +123,7 @@ export function RagExplorer({
     event.preventDefault();
     if (!canSubmit) return;
 
+    setLoadingStage(0);
     setStatus("loading");
     setError(null);
 
@@ -125,6 +171,23 @@ export function RagExplorer({
       setStatus("error");
     }
   }
+
+  function handleQuestionKeyDown(
+    event: React.KeyboardEvent<HTMLTextAreaElement>
+  ) {
+    // Enter runs the pipeline; Shift+Enter inserts a new line.
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
+  const loadingMessage =
+    RAG_PIPELINE_STAGES[loadingStage]?.runningMessage ?? "Working…";
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
@@ -179,25 +242,20 @@ export function RagExplorer({
                 {content.trim().split(/\s+/).filter(Boolean).length} words
               </span>
               <span>
-                {content.trim().length}/{maxContentChars} characters
+                {trimmedContentLength}/{maxContentChars} characters
               </span>
             </div>
-            {content.trim().length > maxContentChars ? (
-              <p className="mt-1 text-[11.5px] text-[#d96b5f]">
-                Content exceeds {maxContentChars} characters.
-                Please shorten it before running.
-              </p>
-            ) : null}
           </Panel>
 
           <Panel
             icon={MessageCircleQuestion}
             title="Your question"
-            hint="Ask something answerable from the content above."
+            hint="Ask something answerable from the content above. Press Enter to run."
           >
             <textarea
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={handleQuestionKeyDown}
               placeholder="e.g. Why does RAG reduce hallucinations?"
               spellCheck={false}
               className={cn(
@@ -277,6 +335,14 @@ export function RagExplorer({
               <Sparkles size={15} />
               {status === "loading" ? "Running pipeline…" : "Run RAG pipeline"}
             </Button>
+            {disabledReason ? (
+              <p
+                className="text-[11.5px] leading-relaxed text-[var(--color-secondary)]"
+                aria-live="polite"
+              >
+                {disabledReason}
+              </p>
+            ) : null}
             <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
               Embeddings run locally with an open-source model. The answer is
               generated with Groq.
@@ -299,17 +365,18 @@ export function RagExplorer({
       </div>
 
       {/* Right: results */}
-      <div className="min-w-0">
+      <div ref={resultsRef} className="min-w-0 scroll-mt-20">
         {status === "idle" ? (
           <div className="flex flex-col gap-4">
             <PipelineOverview />
             <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/40 p-8 text-center">
               <p className="text-[13.5px] text-[var(--color-secondary)]">
-                Ask a question to run the full pipeline.
+                Pick an example question and click &ldquo;Run RAG pipeline&rdquo;.
               </p>
               <p className="mt-1 text-[12px] text-[var(--color-muted)]">
-                You&apos;ll see chunking, embeddings, vector search, retrieval,
-                prompt construction, and the grounded answer — each explained.
+                You&apos;ll get the answer first, then every step that produced
+                it: chunking, embeddings, indexing, vector search, retrieval,
+                prompt construction and generation — each explained.
               </p>
             </div>
           </div>
@@ -326,17 +393,26 @@ export function RagExplorer({
 
         {status === "loading" ? (
           <div className="flex flex-col gap-4">
-            <PipelineOverview />
-            <div className="flex items-center justify-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-[13px] text-[var(--color-secondary)]">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-border-strong)] border-t-[var(--color-foreground)]" />
-              Chunking, embedding, searching, and generating…
+            <PipelineOverview activeStage={loadingStage} />
+            <div
+              className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center"
+              aria-live="polite"
+            >
+              <div className="flex items-center gap-3 text-[13px] text-[var(--color-foreground)]">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-border-strong)] border-t-[var(--color-foreground)]" />
+                Step {loadingStage + 1} of {RAG_PIPELINE_STAGES.length}:{" "}
+                {loadingMessage}
+              </div>
+              <p className="text-[11.5px] text-[var(--color-muted)]">
+                This can take up to a minute the first time.
+              </p>
             </div>
           </div>
         ) : null}
 
         {status === "done" && result ? (
           <div className="flex flex-col gap-4">
-            <PipelineOverview activeStage={6} />
+            <PipelineOverview complete linkable />
             <ResultsView result={result} />
           </div>
         ) : null}
