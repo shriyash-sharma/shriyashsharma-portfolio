@@ -8,6 +8,7 @@ import {
 } from "@/lib/i18n/config";
 import type { ApiContentItem } from "@/lib/api/contracts/content";
 import { metadataString } from "@/lib/content/metadata-helpers";
+import { ALL_LEARN_PAGES } from "@/lib/ai-lab-learn/pages";
 import { pageSeo } from "@/lib/seo/metadata";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { getArchitectureNotes, getBlogPosts, getCaseStudies } from "@/lib/services/content-service";
@@ -36,6 +37,12 @@ const staticRoutes: StaticRoute[] = [
       changeFrequency: "monthly" as const,
       priority: page.path === "/projects" || page.path === "/case-studies" ? 0.9 : 0.75,
     })),
+  // Static AI Lab learning pages (explainers, glossary, Building with Claude).
+  ...ALL_LEARN_PAGES.map((page) => ({
+    path: page.path,
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  })),
 ];
 
 /** Build the hreflang map for a canonical path across indexable locales. */
