@@ -65,6 +65,9 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
+      <head>
+        <link rel="llms-txt" href="/llms.txt" />
+      </head>
       <body className="bg-[var(--color-background)] text-[var(--color-foreground)] antialiased">
         <script
           dangerouslySetInnerHTML={{

@@ -5,6 +5,7 @@ import { MaxWidthWrapper } from "@/components/layout/max-width-wrapper";
 import { FadeIn } from "@/components/shared/motion/fade-in";
 import { Stagger, StaggerItem } from "@/components/shared/motion/stagger";
 import type { HomeProjectCard } from "@/lib/content/home-cards";
+import { normalizeTag } from "@/lib/content/metadata-helpers";
 import { cn } from "@/lib/utils/cn";
 
 // ─── SVG color constants (match design tokens exactly) ─────────────
@@ -351,7 +352,15 @@ export function FeaturedProjectsSection({
                   {/* Tags */}
                   {project.tags.length ? (
                     <div className="flex flex-wrap gap-1.5">
-                      {project.tags.slice(0, 6).map((tag) => (
+                      {project.tags
+                        .flatMap((tag) => {
+                          const normalized = normalizeTag(tag);
+                          return normalized.includes(", ")
+                            ? normalized.split(", ")
+                            : [normalized];
+                        })
+                        .slice(0, 6)
+                        .map((tag) => (
                         <span
                           key={tag}
                           className={cn(
