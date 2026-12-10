@@ -36,9 +36,13 @@ html[data-theme="light"] [data-brand-art] {
 
 /* Primary buttons / links hard-code dark text (!text-[#0a0a0a]) on a
    foreground-colored background. In light mode the background is near-black,
-   so the label must be light. */
-html[data-theme="light"] [class*="!text-[#0a0a0a]"] {
-  color: #fafaf9 !important;
+   so the label must be light.
+   Declared inside the utilities layer: layered !important beats unlayered
+   !important, so an unlayered rule would be ignored. */
+@layer utilities {
+  html[data-theme="light"] [class*="!text-[#0a0a0a]"] {
+    color: #fafaf9 !important;
+  }
 }
 
 /* Language dropdown: solid surface, clear border, soft shadow. */
