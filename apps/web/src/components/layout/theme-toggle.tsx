@@ -19,25 +19,24 @@ function syncThemeColorMeta(theme: Theme) {
     });
 }
 
+/**
+ * Light is the default theme (<html data-theme="light"> is rendered by the
+ * root layout). Choosing dark sets data-theme="dark" and remembers it.
+ */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
     const current: Theme =
-      document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     setTheme(current);
     syncThemeColorMeta(current);
   }, []);
 
   function toggle() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
+    const next: Theme = theme === "light" ? "dark" : "light";
     setTheme(next);
-
-    if (next === "light") {
-      document.documentElement.dataset.theme = "light";
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
+    document.documentElement.dataset.theme = next;
     syncThemeColorMeta(next);
 
     try {

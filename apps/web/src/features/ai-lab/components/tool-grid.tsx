@@ -31,7 +31,7 @@ export function ToolGrid() {
 
       {comingSoon.length ? (
         <div className="flex flex-col gap-3">
-          <h3 className="text-[12px] font-medium uppercase tracking-[0.12em] text-[var(--color-secondary)]">
+          <h3 className="text-[17px] !font-bold tracking-[-0.01em] text-[var(--color-foreground)]">
             In the works
           </h3>
           <ul className="grid gap-2 sm:grid-cols-3">

@@ -46,28 +46,25 @@ export function AiLabConcepts() {
       aria-labelledby="ai-lab-concepts-heading"
       className="flex flex-col gap-8 border-t border-[var(--color-border)] pt-12"
     >
-      <header className="flex max-w-3xl flex-col gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
-          The ideas behind the tools
-        </span>
+      <header className="flex max-w-3xl flex-col gap-3">
         <h2
           id="ai-lab-concepts-heading"
-          className="text-[24px] font-medium tracking-[-0.015em] text-[var(--color-foreground)] sm:text-[28px]"
+          className="text-[26px] !font-bold tracking-[-0.02em] text-[var(--color-foreground)] sm:text-[32px]"
         >
           How AI chatbots find and use information
         </h2>
-        <p className="text-[14px] leading-relaxed text-[var(--color-secondary)]">
+        <p className="text-[14.5px] leading-relaxed text-[var(--color-secondary)]">
           A short, plain-language summary of what the tools above show. For more, see the{" "}
           <Link
             href="/ai-lab/learn"
-            className="font-medium text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4 transition-colors hover:decoration-current"
+            className="font-semibold text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4 transition-colors hover:decoration-current"
           >
             explainers
           </Link>{" "}
           or the{" "}
           <Link
             href="/ai-lab/glossary"
-            className="font-medium text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4 transition-colors hover:decoration-current"
+            className="font-semibold text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4 transition-colors hover:decoration-current"
           >
             glossary
           </Link>
@@ -78,7 +75,7 @@ export function AiLabConcepts() {
       <div className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
         {CONCEPTS.map((concept) => (
           <article key={concept.title} className="flex flex-col gap-2">
-            <h3 className="text-[16px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
+            <h3 className="text-[18px] !font-bold tracking-[-0.015em] text-[var(--color-foreground)]">
               {concept.title}
             </h3>
             <p className="text-[14px] leading-relaxed text-[var(--color-secondary)]">
@@ -87,7 +84,7 @@ export function AiLabConcepts() {
             {concept.href && concept.linkLabel ? (
               <Link
                 href={concept.href}
-                className="inline-flex w-fit items-center gap-1 text-[12.5px] font-medium text-[var(--color-foreground)] opacity-80 transition-opacity hover:opacity-100"
+                className="inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-[var(--color-foreground)] opacity-80 transition-opacity hover:opacity-100"
               >
                 {concept.linkLabel}
                 <ArrowRight size={12} />
@@ -99,7 +96,7 @@ export function AiLabConcepts() {
 
       <Link
         href="/ai-lab/rag-explorer"
-        className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[var(--color-foreground)] opacity-80 transition-opacity hover:opacity-100"
+        className="inline-flex w-fit items-center gap-1.5 text-[13.5px] font-semibold text-[var(--color-foreground)] opacity-80 transition-opacity hover:opacity-100"
       >
         See it all work together in the RAG Explorer
         <ArrowRight size={14} />
