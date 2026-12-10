@@ -248,7 +248,7 @@ export function RagExplorer({
               onClick={() => setQuestion(example)}
               aria-pressed={question === example}
               className={cn(
-                "rounded-full border px-2.5 py-1 text-[12px] transition-colors",
+                "rounded-full border px-3 py-1.5 text-[12px] transition-colors",
                 question === example
                   ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
                   : "border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
