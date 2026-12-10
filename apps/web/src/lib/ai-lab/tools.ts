@@ -46,7 +46,7 @@ export const aiLabTools: AiLabTool[] = [
     title: "Embedding Visualizer",
     tagline: "See how AI turns words into points on a map",
     description:
-      "AI stores the meaning of words as numbers. Here those numbers become dots on a map, so you can see which words the AI thinks are alike.",
+      "AI turns words into lists of numbers. This tool draws those numbers as dots, so you can see which words the AI sees as alike.",
     href: "/ai-lab/embedding-visualizer",
     status: "available",
     icon: Boxes,
@@ -59,7 +59,7 @@ export const aiLabTools: AiLabTool[] = [
     title: "Semantic Search Playground",
     tagline: "Search by exact words vs search by meaning",
     description:
-      "Type a question and run two searches on the same documents: one that matches your exact words, and one that matches what you mean.",
+      "Type a question and run two searches on the same documents: one looks for your exact words, and the other looks for what you mean.",
     href: "/ai-lab/semantic-search-playground",
     status: "available",
     icon: Network,
@@ -72,7 +72,7 @@ export const aiLabTools: AiLabTool[] = [
     title: "Context Window Visualizer",
     tagline: "See how much text an AI can read at once",
     description:
-      "Every AI model has a reading limit. Paste some text and see how much of it fits, and what gets cut off when it doesn't.",
+      "Every AI can only read so much text at once. Paste some text and see how much fits, and what gets cut off when it doesn't.",
     href: "/ai-lab/context-window-visualizer",
     status: "available",
     icon: Layers,
@@ -85,7 +85,7 @@ export const aiLabTools: AiLabTool[] = [
     title: "RAG Explorer",
     tagline: "Watch an AI look things up before it answers",
     description:
-      "Give it a document and a question. Then follow each step: the text is cut into pieces, the best pieces are found, and the AI answers from them.",
+      "Give it a document and a question. Then follow each step: the text is split into pieces, the best pieces are found, and the AI answers from them.",
     href: "/ai-lab/rag-explorer",
     status: "available",
     icon: Workflow,

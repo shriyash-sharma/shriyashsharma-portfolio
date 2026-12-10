@@ -79,12 +79,13 @@ export default function ContextWindowVisualizerPage() {
                 Context Window Visualizer
               </span>
               <h1 className="max-w-3xl text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--color-foreground)] sm:text-[36px]">
-                Understand Context Windows, Token Limits, and Truncation Risk
+                How Much Text Can an AI Read at Once?
               </h1>
               <p className="max-w-3xl text-[14.5px] leading-relaxed text-[var(--color-secondary)] sm:text-[15.5px]">
-                Paste any text, estimate token usage, compare model limits, and
-                simulate what happens when prompts outgrow an LLM context window.
-                Learn why large contexts still need retrieval architecture.
+                Every AI has a limit on how much text it can read in one go.
+                Paste some text to see whether it fits, and what gets cut off
+                when it does not. This limit is why big documents need a smarter
+                method, and that method is RAG.
               </p>
             </header>
 

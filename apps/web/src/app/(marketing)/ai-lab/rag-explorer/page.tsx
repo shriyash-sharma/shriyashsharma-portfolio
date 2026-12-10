@@ -69,13 +69,13 @@ export default function RagExplorerPage() {
                 RAG Explorer
               </span>
               <h1 className="max-w-3xl text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--color-foreground)] sm:text-[36px]">
-                Learn Retrieval-Augmented Generation (Vector RAG), Step by Step
+                How AI Looks Things Up Before It Answers (RAG)
               </h1>
               <p className="max-w-3xl text-[14.5px] leading-relaxed text-[var(--color-secondary)] sm:text-[15.5px]">
-                Paste your own content, ask a question, and watch a complete RAG
-                pipeline run end to end: chunking, embeddings, vector search,
-                retrieval, prompt construction, and a grounded answer. Each step
-                explains what it does and why it exists.
+                RAG stands for retrieval-augmented generation. The AI first
+                searches your text for the parts that matter, then answers using
+                only those parts. Paste your own text, ask a question, and follow
+                each step to see how the answer is made.
               </p>
             </header>
 
