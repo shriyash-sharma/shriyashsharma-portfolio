@@ -31,122 +31,62 @@ export function RagSeoContent() {
 
         <Topic title="What Is Retrieval-Augmented Generation (RAG)?">
           <p>
-            Retrieval-Augmented Generation (RAG) is an AI architecture that
-            combines a search system with a large language model. Instead of
-            answering only from what a model memorized during training, a RAG
-            system first retrieves relevant passages from an external knowledge
-            source and supplies them to the model as context. The model then
-            generates an answer grounded in that evidence.
+            Retrieval-Augmented Generation (RAG) is a way to build AI that joins a search system with a large language model. A plain model answers only from what it memorized in training. A RAG system first finds useful passages in an outside source of knowledge and gives them to the model as context. The model then writes an answer based on that evidence.
           </p>
           <p>
-            RAG exists to solve two problems that language models have on their
-            own. First, a model&apos;s knowledge is frozen at training time, so it
-            cannot know about recent events or your private documents. Second,
-            models hallucinate — they produce confident but incorrect answers when
-            they don&apos;t actually know. By retrieving trustworthy text and asking
-            the model to answer from it, RAG keeps responses current, accurate,
-            and traceable to a source.
+            RAG solves two problems that language models have on their own. First, a model&apos;s knowledge stops at its training date, so it cannot know recent events or your private documents. Second, models hallucinate: they give confident but wrong answers when they do not know. RAG finds trustworthy text and asks the model to answer from it, so replies stay current, accurate, and traceable to a source.
           </p>
           <p>
-            This is why RAG has become the default pattern for documentation
-            assistants, customer support bots, internal knowledge tools, and AI
-            search. It turns a general-purpose model into a domain expert on your
-            data — without expensive retraining.
+            This is why RAG is the usual pattern for documentation assistants, customer support bots, internal knowledge tools, and AI search. It turns a general model into an expert on your data, without costly retraining.
           </p>
         </Topic>
-
         <Topic title="How Embeddings Work">
           <p>
-            An embedding converts a piece of text into a list of numbers — a
-            vector — that represents its meaning. Embedding models are trained so
-            that texts with similar meanings get vectors pointing in similar
-            directions, while unrelated texts point in different directions. The
-            words &quot;car&quot; and &quot;automobile&quot; share no letters, but a
-            good model places their vectors very close together.
+            An embedding turns a piece of text into a list of numbers, called a vector, that stands for its meaning. Embedding models are trained so that texts with similar meaning get similar vectors, and unrelated texts get different ones. The words &quot;car&quot; and &quot;automobile&quot; share no letters, but a good model puts their vectors very close together.
           </p>
           <p>
-            Embeddings exist because keyword search is brittle. Searching for the
-            exact word &quot;refund&quot; misses a document that says &quot;money
-            back guarantee,&quot; even though they mean the same thing. Because
-            embeddings capture meaning rather than spelling, semantic search finds
-            the right passage even when the wording is completely different.
+            Embeddings exist because keyword search is brittle. Searching for the exact word &quot;refund&quot; misses a document that says &quot;money back guarantee,&quot; even though both mean the same thing. Embeddings capture meaning, not spelling, so semantic search finds the right passage even when the words are different.
           </p>
           <p>
             The tool above uses the open-source model{" "}
             <code className="rounded bg-[var(--color-surface-2)] px-1 py-0.5 font-mono text-[12.5px]">
               BAAI/bge-large-en-v1.5
             </code>
-            , which produces 1024-dimensional vectors. Every chunk of your
-            document and your question become one of these vectors, so they can be
-            compared with simple math.
+            , which makes 1024-number vectors. Every chunk of your document, and your question, becomes one of these vectors, so they can be compared with simple math.
           </p>
         </Topic>
-
         <Topic title="What Is Vector Search?">
           <p>
-            Vector search, also called semantic search, finds the stored vectors
-            that are closest to a query vector. &quot;Closest&quot; is usually
-            measured with cosine similarity, which compares the angle between two
-            vectors: a score near 1.0 means a very strong match, while a score
-            near 0 means they are unrelated.
+            Vector search, also called semantic search, finds the stored vectors that are closest to a query vector. &quot;Closest&quot; is usually measured with cosine similarity, which compares the angle between two vectors. A score near 1.0 is a very strong match. A score near 0 means they are unrelated.
           </p>
           <p>
-            When you ask a question, the system embeds it with the same model used
-            for the document chunks. Now the question and every chunk live in the
-            same vector space, so a vector database can rank all chunks by
-            similarity and return the top matches — typically the top three to
-            six. Many systems also apply a minimum similarity threshold to discard
-            weak, off-topic matches.
+            When you ask a question, the system turns it into a vector with the same model used for the document chunks. Now the question and every chunk are in the same space, so a vector database can rank all the chunks by similarity and return the top matches, usually the top three to six. Many systems also set a minimum score to drop weak, off-topic matches.
           </p>
           <p>
-            Vector databases such as pgvector, Pinecone, Weaviate, and Qdrant use
-            approximate nearest neighbor algorithms (like HNSW) to do this search
-            in milliseconds, even across millions of vectors. That speed is what
-            makes real-time RAG possible.
+            Vector databases such as pgvector, Pinecone, Weaviate, and Qdrant use approximate nearest neighbor methods (like HNSW) to search in milliseconds, even across millions of vectors. That speed is what makes real-time RAG possible.
           </p>
         </Topic>
-
         <Topic title="Why Chunking and Overlap Matter">
           <p>
-            Documents are often too long to embed or feed to a model in one piece,
-            so RAG splits them into smaller passages called chunks. Good chunking
-            keeps a single idea or section together. If chunks are too large,
-            retrieval becomes vague; if they are too small, they lose the context
-            that makes them meaningful.
+            Documents are often too long to embed or send to a model in one piece, so RAG splits them into smaller passages called chunks. Good chunking keeps one idea or section together. If chunks are too big, retrieval gets vague. If they are too small, they lose the context that gives them meaning.
           </p>
           <p>
-            Chunk overlap solves a boundary problem: if a key sentence is split
-            between two chunks, neither holds the full thought. By repeating a
-            little text from the previous chunk, overlap ensures ideas that span a
-            boundary still appear, in full, in at least one chunk — which improves
-            retrieval recall.
+            Chunk overlap fixes a boundary problem. If a key sentence is split between two chunks, neither one holds the whole thought. By repeating a little text from the previous chunk, overlap makes sure ideas at a boundary still appear in full in at least one chunk. This improves retrieval recall.
           </p>
         </Topic>
-
         <Topic title="How Modern AI Assistants Use RAG">
           <p>
-            A production AI assistant runs the pipeline you see in the tool above
-            every time you ask a question. Ahead of time, it ingests documents:
-            chunking them, embedding each chunk, and storing the vectors in a
-            vector database. At query time, it embeds your question, retrieves the
-            most similar chunks, and constructs a grounded prompt.
+            A production AI assistant runs the pipeline you see in the tool above every time you ask a question. Ahead of time, it loads documents: it cuts them into chunks, embeds each chunk, and stores the vectors in a vector database. When you ask a question, it embeds your question, retrieves the most similar chunks, and builds a grounded prompt.
           </p>
           <p>
-            That prompt combines a system instruction (&quot;answer only from the
-            context below&quot;), the retrieved passages, and your question. The
-            language model — here, Groq running{" "}
+            That prompt joins a system instruction (&quot;answer only from the context below&quot;), the retrieved passages, and your question. The language model, here Groq running{" "}
             <code className="rounded bg-[var(--color-surface-2)] px-1 py-0.5 font-mono text-[12.5px]">
               openai/gpt-oss-120b
-            </code>{" "}
-            — then writes an answer using only that evidence, often citing which
-            chunk it used.
+            </code>
+            {" "}then writes an answer from that evidence alone, often saying which chunk it used.
           </p>
           <p>
-            The result is an assistant that is accurate, up to date, and
-            verifiable. Understanding each step — chunking, embeddings, vector
-            search, retrieval, grounding, and generation — is the foundation for
-            building reliable AI systems, and the RAG Explorer above lets you watch
-            all of it happen on your own text.
+            The result is an assistant that is accurate, up to date, and easy to check. Knowing each step, which is chunking, embeddings, vector search, retrieval, grounding, and generation, is the base for building reliable AI systems. The RAG Explorer above lets you watch all of it happen on your own text.
           </p>
         </Topic>
 
