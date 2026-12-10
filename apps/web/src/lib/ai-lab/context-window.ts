@@ -66,15 +66,15 @@ export const CONTEXT_WINDOW_FAQ = [
   },
 ] as const;
 
-export const CONTEXT_WINDOW_SAMPLE_TEXT = `Modern AI assistants are constrained by a finite context window. This is the total number of tokens a model can see in a single request, including system instructions, user input, retrieved context, memory, and output budget. Teams often assume a larger window means they can skip retrieval design, but the economics and reliability story is more nuanced.
+export const CONTEXT_WINDOW_SAMPLE_TEXT = `Welcome to the help center. This page explains how billing works for your team. Please read it before you contact support.
 
-In production, long prompts can become expensive quickly. If a workflow repeatedly sends large documents, token spend grows linearly with each turn. Latency also increases because the model must process more input before generation starts. As prompts grow, irrelevant context can distract generation, reducing answer quality even when truncation does not occur.
+Your plan includes a set number of seats. Each seat is one person who can sign in. You can add or remove seats at any time from the Billing page. Changes take effect on your next billing date, and you only pay for the seats you use.
 
-This is where retrieval-augmented generation helps. Instead of stuffing whole documents into the prompt, the system chunks source content, embeds chunks into vector space, retrieves only the most relevant passages, and builds a focused prompt around them. The context window is used for high-signal evidence rather than low-value noise.
+If you are not sure which plan fits your team, start with the smallest one. You can move up at any time. You can also move down, but some features may stop working, so check the plan details first.
 
-Context budgeting is therefore a systems design problem, not just a model selection problem. Engineers need to reserve room for: system rules, tool instructions, conversation memory, retrieved chunks, and expected answer length. If any component dominates the budget, the model may lose essential details.
+Reports are kept for 90 days. After that, they are removed from the system. To keep a report longer, export it as a spreadsheet and store it in your own files. Each export includes the date, the owner, and every row of data.
 
-A robust architecture measures token usage continuously, visualizes utilization by model, simulates truncation scenarios, and enforces safety limits before requests are sent. This makes behavior predictable, costs easier to manage, and responses more reliable under real workloads.`;
+Need more help? Contact the support team from the Help menu. On weekdays we reply within two working days.`;
 
 /** The fact hidden at the very end of the long sample. */
 export const CONTEXT_WINDOW_KEY_FACT =

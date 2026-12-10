@@ -225,9 +225,7 @@ export function SemanticSearchPlayground() {
         </div>
         {comparison.example ? (
           <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
-            Semantic results for the examples are precomputed to show what an
-            embedding model returns; scores are illustrative cosine
-            similarities. Keyword results are computed live in your browser.
+            Semantic results for the examples were prepared in advance, to show what an embedding model returns. The scores are examples, not exact values. Keyword results are calculated live in your browser.
           </p>
         ) : null}
       </div>
@@ -245,13 +243,11 @@ export function SemanticSearchPlayground() {
             />
             <PipelineRow
               title="Semantic"
-              steps={["Query", "Embedding", "Cosine similarity", "Rank", "Results"]}
+              steps={["Query", "Embedding", "Compare meaning", "Rank", "Results"]}
             />
           </div>
           <p className="mt-3 text-[12px] leading-relaxed text-[var(--color-secondary)]">
-            Neither is always better: keyword search wins for exact names and
-            IDs, semantic search wins for natural questions. Many production
-            systems combine both (hybrid search).
+            Neither one always wins. Keyword search is best for exact names and IDs. Semantic search is best for natural questions. Many real systems use both, which is called hybrid search.
           </p>
         </article>
 
@@ -260,9 +256,7 @@ export function SemanticSearchPlayground() {
             Where this fits in RAG
           </h2>
           <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            Semantic search is the &ldquo;retrieval&rdquo; in Retrieval-Augmented
-            Generation: it finds the chunks of your documents that an AI model
-            then uses to write a grounded answer.
+            RAG stands for retrieval-augmented generation. In that name, retrieval means finding the right text first. Semantic search does that job. It finds the chunks (small pieces) of your documents that an AI model uses to write its answer.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px]">
             {["Documents", "Chunks", "Embeddings", "Semantic search", "LLM answer"].map(

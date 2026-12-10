@@ -59,7 +59,7 @@ const BUDGET_PARTS: {
     max: 2_000,
     step: 100,
     color: "bg-sky-400/70",
-    hint: "The rules and persona the app sends every time",
+    hint: "The rules the app sends with every request",
   },
   {
     key: "history",
@@ -148,7 +148,7 @@ export function ContextWindowVisualizer({
           <Panel
             icon={FileText}
             title="1. Your text"
-            hint="A long help-centre document is loaded. Its most important fact is in the last line."
+            hint="A long help-center document is loaded. Its most important fact is in the last line."
           >
             <div className="flex flex-wrap gap-1.5">
               <ChipButton active={input === longSample} onClick={() => setInput(longSample)}>
@@ -181,15 +181,14 @@ export function ContextWindowVisualizer({
               <StatChip label="≈ Tokens" value={formatNumber(textTokens)} />
             </div>
             <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
-              Tokens are estimated at about 1 token per 4 characters of English.
-              Up to {formatNumber(maxContentChars)} characters.
+              A token is a small piece of a word. As a rough guide, 1 token is about 4 letters of English. Up to {formatNumber(maxContentChars)} characters.
             </p>
           </Panel>
 
           <Panel
             icon={SlidersHorizontal}
             title="2. The rest of the prompt"
-            hint="Your text isn't alone: every request also carries these, and they all share one window."
+            hint="Your text is not sent alone. Every request also includes these parts, and they all share the same space."
           >
             <div className="flex flex-col gap-3">
               {BUDGET_PARTS.map((part) => (
@@ -225,7 +224,7 @@ export function ContextWindowVisualizer({
         <Panel
           icon={Layers}
           title="3. Pick a context window"
-          hint={`Your whole prompt is about ${formatNumber(totalTokens)} tokens. Which windows can hold it?`}
+          hint={`A context window is the most text a model can read at once. Your whole prompt is about ${formatNumber(totalTokens)} tokens. Which windows can hold it?`}
         >
           <div className="grid gap-2 sm:grid-cols-2">
             {windows.map((w) => {
@@ -298,7 +297,7 @@ export function ContextWindowVisualizer({
         <Panel
           icon={Layers}
           title={`4. How the ${formatWindow(selected.size)} window is used`}
-          hint="Each colour is one part of the prompt. Anything past the end of the bar is cut off."
+          hint="Each color is one part of the prompt. Anything past the end of the bar gets cut off."
         >
           <BudgetBar budget={budget} textTokens={textTokens} windowSize={selected.size} />
         </Panel>
@@ -306,7 +305,7 @@ export function ContextWindowVisualizer({
         <Panel
           icon={Scissors}
           title="5. What the model actually sees"
-          hint="When the prompt is too big, the end of your text is cut off before the model reads it."
+          hint="If the prompt is too big, the end of your text is cut off. The model never reads that part."
         >
           {droppedTokens <= 0 ? (
             <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/5 p-3 text-[13px] leading-relaxed text-[var(--color-foreground)]">
@@ -346,8 +345,7 @@ export function ContextWindowVisualizer({
                   <TriangleAlert size={15} className="mt-0.5 shrink-0 text-amber-400" />
                   <span>
                     The key fact (&ldquo;refund within 45 days&rdquo;) was cut off.
-                    Ask this model about refunds and it can&apos;t answer — or
-                    worse, it guesses.
+                    Ask this model about refunds and it cannot answer. It may guess instead.
                   </span>
                 </p>
               ) : null}
