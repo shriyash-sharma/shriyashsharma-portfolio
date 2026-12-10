@@ -554,7 +554,7 @@ function ChipButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] transition-colors",
+        "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[12px] transition-colors",
         active
           ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
           : "border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
