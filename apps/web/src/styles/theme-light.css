@@ -25,6 +25,27 @@ html[data-theme="light"] {
   /* Accent */
   --color-accent:        #111111;
   --color-accent-dim:    #52525b;
+
+  /* Tailwind pastel shades (100-400) are tuned for dark backgrounds and are
+     unreadable on white. Remap them to darker shades. Used for status badges,
+     warnings and errors (text-sky-300, text-emerald-300, text-red-200, ...).
+     Mapping: 100/200 -> 800, 300 -> 700, 400 -> 600. */
+  --color-sky-100: #075985;     --color-sky-200: #075985;     --color-sky-300: #0369a1;     --color-sky-400: #0284c7;
+  --color-violet-100: #5b21b6;  --color-violet-200: #5b21b6;  --color-violet-300: #6d28d9;  --color-violet-400: #7c3aed;
+  --color-emerald-100: #065f46; --color-emerald-200: #065f46; --color-emerald-300: #047857; --color-emerald-400: #059669;
+  --color-amber-100: #92400e;   --color-amber-200: #92400e;   --color-amber-300: #b45309;   --color-amber-400: #d97706;
+  --color-red-100: #991b1b;     --color-red-200: #991b1b;     --color-red-300: #b91c1c;     --color-red-400: #dc2626;
+  --color-rose-100: #9f1239;    --color-rose-200: #9f1239;    --color-rose-300: #be123c;    --color-rose-400: #e11d48;
+  --color-blue-100: #1e40af;    --color-blue-200: #1e40af;    --color-blue-300: #1d4ed8;    --color-blue-400: #2563eb;
+  --color-green-100: #166534;   --color-green-200: #166534;   --color-green-300: #15803d;   --color-green-400: #16a34a;
+  --color-cyan-100: #155e75;    --color-cyan-200: #155e75;    --color-cyan-300: #0e7490;    --color-cyan-400: #0891b2;
+  --color-orange-100: #9a3412;  --color-orange-200: #9a3412;  --color-orange-300: #c2410c;  --color-orange-400: #ea580c;
+  --color-yellow-100: #854d0e;  --color-yellow-200: #854d0e;  --color-yellow-300: #a16207;  --color-yellow-400: #ca8a04;
+  --color-teal-100: #115e59;    --color-teal-200: #115e59;    --color-teal-300: #0f766e;    --color-teal-400: #0d9488;
+  --color-pink-100: #9d174d;    --color-pink-200: #9d174d;    --color-pink-300: #be185d;    --color-pink-400: #db2777;
+  --color-fuchsia-100: #86198f; --color-fuchsia-200: #86198f; --color-fuchsia-300: #a21caf; --color-fuchsia-400: #c026d3;
+  --color-indigo-100: #3730a3;  --color-indigo-200: #3730a3;  --color-indigo-300: #4338ca;  --color-indigo-400: #4f46e5;
+  --color-purple-100: #6b21a8;  --color-purple-200: #6b21a8;  --color-purple-300: #7e22ce;  --color-purple-400: #9333ea;
 }
 
 /* Logo: the art is charcoal and is inverted to white for dark mode.
