@@ -227,10 +227,10 @@ function HeroPortraitCard({ compact = false }: { compact?: boolean }) {
           <div className="relative border-t border-[var(--color-border-subtle)] bg-[linear-gradient(180deg,rgba(15,15,15,0.98)_0%,rgba(10,10,10,0.98)_100%)] px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] !text-white/55">
                   Editorial anchor
                 </p>
-                <p className="mt-1 text-[12px] leading-5 text-white/80">
+                <p className="mt-1 text-[12px] leading-5 !text-white/80">
                   Systems-minded engineering, delivered with product judgment.
                 </p>
               </div>
