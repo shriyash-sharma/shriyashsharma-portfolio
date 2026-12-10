@@ -75,13 +75,13 @@ export default function SemanticSearchPlaygroundPage() {
                 Semantic Search Playground
               </span>
               <h1 className="max-w-3xl text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--color-foreground)] sm:text-[36px]">
-                Compare Keyword Search and Semantic Search on the Same Dataset
+                Search by Exact Words or by Meaning
               </h1>
               <p className="max-w-3xl text-[14.5px] leading-relaxed text-[var(--color-secondary)] sm:text-[15.5px]">
-                Explore how lexical keyword matching differs from semantic vector
-                retrieval. Run both approaches side by side, inspect ranked results,
-                and build intuition for embeddings, cosine similarity, and modern
-                RAG retrieval architecture.
+                Normal search looks for the exact words you typed. Meaning-based
+                search looks for what you are really asking, even when the words
+                are different. Run both on the same documents and compare what
+                each one finds.
               </p>
             </header>
 

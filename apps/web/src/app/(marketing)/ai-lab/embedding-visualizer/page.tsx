@@ -75,18 +75,16 @@ export default function EmbeddingVisualizerPage() {
                 Embedding Visualizer
               </span>
               <h1 className="max-w-3xl text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--color-foreground)] sm:text-[36px]">
-                Embedding Visualizer: Explore Vector Embeddings and Semantic
-                Similarity
+                Embedding Visualizer: See How AI Groups Similar Words
               </h1>
               <p className="max-w-3xl text-[14.5px] leading-relaxed text-[var(--color-secondary)] sm:text-[15.5px]">
-                Learn what embeddings are through a curated vector space where
-                animals, vehicles, technology, AI concepts, and business terms
-                form distinct clusters. Compare semantic similarity, inspect
-                nearest neighbors, and see how vector search retrieves meaning
-                instead of keywords.
+                Computers do not read words the way we do. So AI turns each word
+                into a list of numbers, and those numbers can be drawn as dots.
+                Words with similar meanings sit close together, like animals in
+                one corner and vehicles in another.
               </p>
               <p className="max-w-3xl text-[13.5px] leading-relaxed text-[var(--color-secondary)]">
-                Click any dot to see its closest and farthest neighbours, add a
+                Click any dot to see which words are closest to it. Add your own
                 word to see where it lands, or compare two words. A short guide
                 below explains how it works.
               </p>
