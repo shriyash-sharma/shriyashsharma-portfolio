@@ -11,6 +11,7 @@ import { siteConfig } from "@/lib/constants/site";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { hasPublishedBlogPosts } from "@/lib/services/content-service";
 import "@/styles/globals.css";
+import "@/styles/theme-light.css";
 
 const geistSans = Geist({
   subsets: ["latin"],
@@ -71,6 +72,11 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var k="ss_visitor_landing_path_v1";if(!sessionStorage.getItem(k)&&!location.pathname.startsWith("/dashboard")&&location.pathname!=="/login")sessionStorage.setItem(k,location.pathname+(location.search||""))}catch(e){}`,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("ss_theme_v1")==="light")document.documentElement.dataset.theme="light"}catch(e){}`,
           }}
         />
         <AnalyticsPageTracker />

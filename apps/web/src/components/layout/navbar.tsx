@@ -8,6 +8,7 @@ import { Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { cn } from "@/lib/utils/cn";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { getNavItems } from "@/lib/constants/nav";
 import { ResumeLink } from "@/components/shared/resume-link";
 import { siteConfig } from "@/lib/constants/site";
@@ -105,6 +106,8 @@ export function Navbar({ showBlog = false }: { showBlog?: boolean }) {
 
         <div className="flex items-center gap-2">
           {localeRoutingEnabled ? <LanguageSwitcher /> : null}
+
+          <ThemeToggle />
 
           <ResumeLink
             location="header"
