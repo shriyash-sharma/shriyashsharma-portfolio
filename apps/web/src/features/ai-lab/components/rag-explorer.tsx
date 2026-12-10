@@ -279,7 +279,7 @@ export function RagExplorer({
     <Panel
       icon={FileText}
       title="2. Your text"
-      hint="The document RAG searches. A sample guide is loaded — or paste your own docs, an article or notes."
+      hint="The document RAG will search. A sample guide is loaded. You can also paste your own docs, an article, or notes."
       action={
         <div className="flex items-center gap-2">
           <MiniButton onClick={() => setContent(sampleContent)}>
@@ -360,7 +360,7 @@ export function RagExplorer({
           max={RAG_EXPLORER_MAX_CHUNK_SIZE}
           step={RAG_EXPLORER_CHUNK_SIZE_STEP}
           onChange={setChunkSize}
-          hint="Smaller = more precise retrieval; larger = more context per chunk."
+          hint="Smaller chunks are more precise. Larger chunks give more context in each one."
         />
         <SettingSlider
           id="chunk-overlap"
@@ -371,7 +371,7 @@ export function RagExplorer({
           max={300}
           step={20}
           onChange={setChunkOverlap}
-          hint="Text repeated between neighbouring chunks so ideas aren't cut in half."
+          hint="Text repeated between neighboring chunks, so an idea is not cut in half."
         />
         <SettingSlider
           id="top-k"
@@ -382,15 +382,14 @@ export function RagExplorer({
           max={8}
           step={1}
           onChange={setTopK}
-          hint="How many best-matching chunks are sent to the AI (top-k)."
+          hint="How many of the best-matching chunks are sent to the AI. This is the top-k setting."
         />
         <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
           Change a setting and run again — the results will show what changed.
         </p>
       </div>
       <p className="text-[11.5px] leading-relaxed text-[var(--color-muted)]">
-        Step 3 of the results shows which embedding model was used. The answer
-        is generated with Groq.
+        Step 3 of the results shows which embedding model was used. The final answer is written by Groq, an AI service.
       </p>
     </Panel>
   );

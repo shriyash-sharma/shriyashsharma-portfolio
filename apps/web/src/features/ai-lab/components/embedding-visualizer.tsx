@@ -264,7 +264,7 @@ export function EmbeddingVisualizer() {
           <Panel
             icon={Boxes}
             title="The embedding map"
-            hint="Each dot is a word. Click one to see its closest and farthest neighbours."
+            hint="Each dot is a word. Click a dot to see which words are closest and farthest in meaning."
             action={
               <div className="flex items-center gap-1.5">
                 <MiniButton onClick={() => zoomBy(1.15)} label="Zoom in">
@@ -397,7 +397,7 @@ export function EmbeddingVisualizer() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 <ToggleChip active={!showColors} onClick={() => setShowColors((v) => !v)}>
-                  Hide category colours
+                  Hide category colors
                 </ToggleChip>
                 <ToggleChip active={showAllLabels} onClick={() => setShowAllLabels((v) => !v)}>
                   Show all labels
@@ -409,9 +409,7 @@ export function EmbeddingVisualizer() {
             </div>
             {!showColors ? (
               <p className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-                Without colours you can still see the groups. That&apos;s the
-                point: an embedding model is never told the categories — the
-                clusters come from meaning alone.
+                Without colors, you can still see the groups. That is the point. The model is never told the categories. The groups come from meaning alone.
               </p>
             ) : null}
           </Panel>
@@ -444,9 +442,7 @@ export function EmbeddingVisualizer() {
               dotColor={dotColor}
             />
             <p className="text-[12px] leading-relaxed text-[var(--color-muted)]">
-              Similarity here is the distance on this simplified 2D map. Real
-              embeddings compare hundreds of numbers, but the idea is the same:
-              close = similar meaning.
+              On this simple 2D map, similarity is just distance. Real embeddings use hundreds of numbers, but the idea is the same. Close means similar meaning.
             </p>
           </Panel>
 
@@ -505,10 +501,7 @@ export function EmbeddingVisualizer() {
         >
           <FlowRow steps={["Text", "Embedding model", "List of numbers (vector)", "Compare by distance"]} />
           <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            An embedding model reads text and outputs a list of numbers. Texts
-            with similar meaning get similar numbers, so they land near each
-            other — which is what the map shows. Real models use 384 to 3,000+
-            numbers per text; this map squeezes that into 2D so you can see it.
+            An embedding model reads a piece of text and turns it into a list of numbers. Texts that mean similar things get similar lists, so they land near each other on the map. Real models use 384 to 3,000+ numbers per text. This map squeezes those numbers into 2D so you can see them.
           </p>
         </Panel>
 
@@ -522,9 +515,7 @@ export function EmbeddingVisualizer() {
             <CompareCard title="Semantic search for “Car”" label="Finds" items={["Vehicle", "Automobile", "Transport"]} tone="win" />
           </div>
           <p className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">
-            Because similar meanings sit close together, a search can find
-            &ldquo;automobile&rdquo; when you type &ldquo;car&rdquo;. That is
-            semantic search, and it&apos;s how RAG finds the right passages.
+            Because similar meanings sit close together, a search can find &ldquo;automobile&rdquo; when you type &ldquo;car&rdquo;. This is called semantic search. RAG uses it to find the right passages.
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             <Link
