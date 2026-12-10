@@ -141,6 +141,14 @@ a {
   text-decoration: none;
 }
 
+/* The unlayered `a { color: inherit }` above beats Tailwind's layered text-*
+   utilities. Filled link buttons that rely on text-[var(--color-background)]
+   (light text on a foreground-colored fill) ended up with text the same color
+   as their background, so restore that one utility on links. */
+a[class*="text-[var(--color-background)]"] {
+  color: var(--color-background);
+}
+
 code, pre, kbd {
   font-family: var(--font-mono);
   font-size: 0.875em;

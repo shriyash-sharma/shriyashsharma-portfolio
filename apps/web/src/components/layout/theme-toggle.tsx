@@ -6,13 +6,27 @@ import { cn } from "@/lib/utils/cn";
 
 const STORAGE_KEY = "ss_theme_v1";
 
+// Browser UI colors (address bar on mobile) that match each theme's background.
+const THEME_COLORS = { dark: "#080808", light: "#fafaf9" } as const;
+
 type Theme = "dark" | "light";
+
+function syncThemeColorMeta(theme: Theme) {
+  document
+    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+    .forEach((meta) => {
+      meta.content = THEME_COLORS[theme];
+    });
+}
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+    const current: Theme =
+      document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    setTheme(current);
+    syncThemeColorMeta(current);
   }, []);
 
   function toggle() {
@@ -24,6 +38,7 @@ export function ThemeToggle() {
     } else {
       delete document.documentElement.dataset.theme;
     }
+    syncThemeColorMeta(next);
 
     try {
       localStorage.setItem(STORAGE_KEY, next);
