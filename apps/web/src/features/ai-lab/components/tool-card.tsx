@@ -35,7 +35,14 @@ export function ToolCard({ tool, href, isStart = false }: ToolCardProps) {
     <Link
       href={href}
       aria-label={`Open ${tool.title}`}
-      style={{ "--acc": accent } as React.CSSProperties}
+      style={
+        {
+          "--acc": accent,
+          // Accent mixed toward the foreground color: darker on the light theme,
+          // lighter on the dark theme, so text-size uses keep their contrast.
+          "--acc-text": `color-mix(in srgb, ${accent} 68%, var(--color-foreground))`,
+        } as React.CSSProperties
+      }
       className={cn(
         "h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]",
         isStart && "sm:col-span-2"
@@ -55,7 +62,7 @@ export function ToolCard({ tool, href, isStart = false }: ToolCardProps) {
           <div className="flex items-center gap-3">
             {tool.step ? (
               <span
-                className="text-[44px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[var(--acc)]"
+                className="text-[44px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[var(--acc-text)]"
                 aria-hidden
               >
                 {tool.step}
@@ -68,7 +75,7 @@ export function ToolCard({ tool, href, isStart = false }: ToolCardProps) {
             ) : null}
           </div>
           <span
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--acc)_30%,transparent)] bg-[color-mix(in_srgb,var(--acc)_12%,transparent)] text-[var(--acc)]"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--acc)_30%,transparent)] bg-[color-mix(in_srgb,var(--acc)_12%,transparent)] text-[var(--acc-text)]"
             aria-hidden
           >
             <Icon size={20} />
