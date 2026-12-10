@@ -16,6 +16,8 @@ export type MetadataOverrides = {
   absoluteTitle?: string;
   description?: string;
   image?: string;
+  /** Skip the default image so a colocated opengraph-image/twitter-image file is used. */
+  useFileImage?: boolean;
   path?: string;
   canonicalUrl?: string;
   noIndex?: boolean;
@@ -138,6 +140,10 @@ export function buildMetadata(overrides: MetadataOverrides = {}): Metadata {
     ? { url: overrides.image, alt: title }
     : siteConfig.ogImage;
   const path = overrides.path ?? "/";
+  // AI Lab pages each have their own generated share image (opengraph-image.tsx).
+  // Setting `images` here would override it, so leave it out for those pages.
+  const useFileImage =
+    !overrides.image && (overrides.useFileImage ?? path.startsWith("/ai-lab"));
   const canonical = overrides.canonicalUrl ?? absoluteUrl(path);
 
   const publicLocales = getPublicLocales();
@@ -182,13 +188,13 @@ export function buildMetadata(overrides: MetadataOverrides = {}): Metadata {
       title,
       description,
       siteName: siteConfig.name,
-      images: [image],
+      ...(useFileImage ? {} : { images: [image] }),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [image],
+      ...(useFileImage ? {} : { images: [image] }),
       site: siteConfig.author.twitter,
       creator: siteConfig.author.twitter,
     },
