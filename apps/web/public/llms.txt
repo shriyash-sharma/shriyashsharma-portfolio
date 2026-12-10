@@ -11,6 +11,9 @@ Shriyash Sharma builds full-stack engineering systems with a focus on applied AI
 - Location: Pune, India
 - Specializations: AI Engineering, RAG, React, Next.js, Agentic AI development, PostgreSQL, pgvector, Semantic Search, System Design, SaaS Architecture
 - Products: TeamShastra (field workforce operations platform)
+- GitHub: https://github.com/shriyash-sharma
+- LinkedIn: https://www.linkedin.com/in/shriyash-sharma-3b2b27119/
+- Email: hello@shriyashsharma.com
 
 ## Projects
 - [Projects](https://shriyashsharma.com/projects): Independent products and engineering systems built with Next.js, FastAPI, PostgreSQL, pgvector, and semantic retrieval.

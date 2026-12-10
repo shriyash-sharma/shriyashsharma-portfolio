@@ -59,6 +59,51 @@ export function metadataAssistantQuestions(metadata: Metadata): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Normalize a single tag for display.
+ * CMS data occasionally arrives as a concatenated lowercase slug
+ * (e.g. "nextjsreactsupabase"). This helper capitalizes the first letter
+ * of known technology names embedded in the tag. If no known boundary
+ * is found, it falls back to simple capitalisation.
+ */
+const KNOWN_TECH = [
+  "Next.js", "React", "Supabase", "TailwindCSS", "TypeScript",
+  "PostgreSQL", "FastAPI", "Node.js", "Redis", "Docker",
+  "GraphQL", "Prisma", "tRPC", "Vercel", "AWS", "Python",
+  "OpenAI", "Groq", "pgvector", "Playwright",
+] as const;
+
+export function normalizeTag(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+
+  // If the tag already contains spaces or separators, leave it alone.
+  if (/[\s,·]/.test(trimmed)) return trimmed;
+
+  // Try to split known tech names out of a concatenated slug.
+  let remainder = trimmed.toLowerCase();
+  const found: string[] = [];
+  const sortedTech = [...KNOWN_TECH].sort((a, b) => b.length - a.length);
+
+  for (const tech of sortedTech) {
+    const lowerTech = tech.toLowerCase().replace(/[.\s]/g, "");
+    const idx = remainder.indexOf(lowerTech);
+    if (idx !== -1) {
+      found.push(tech);
+      remainder = remainder.slice(0, idx) + remainder.slice(idx + lowerTech.length);
+    }
+  }
+
+  if (found.length > 0) {
+    // Return individual known names; leftover fragments are discarded
+    // (they're usually empty or single letters from the slug).
+    return found.join(", ");
+  }
+
+  // Fallback: capitalise first letter.
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
 /** Split stack metadata (comma-separated string or JSON array string). */
 export function metadataStack(metadata: Metadata): string[] {
   const raw = metadataString(metadata, "stack");

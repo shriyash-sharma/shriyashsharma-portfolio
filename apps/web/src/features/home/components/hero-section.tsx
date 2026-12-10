@@ -203,7 +203,8 @@ function HeroPortraitCard({ compact = false }: { compact?: boolean }) {
         <div className={cn("relative aspect-[5/6]", compact && "aspect-[4/5]") }>
           <Image
             src={siteConfig.brand.portrait}
-            alt="Portrait of Shriyash Sharma"
+            alt={compact ? "" : "Shriyash Sharma — AI Engineer"}
+            {...(compact ? { "aria-hidden": true as unknown as boolean } : {})}
             fill
             // Desktop portrait is the LCP candidate; the small mobile thumbnail
             // (hidden on lg+) stays lazy so only one image gets a high-priority preload.
@@ -217,7 +218,7 @@ function HeroPortraitCard({ compact = false }: { compact?: boolean }) {
           {compact ? (
             <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,rgba(8,8,8,0)_0%,rgba(8,8,8,0.72)_100%)] px-3 pb-2.5 pt-8 sm:px-3.5 sm:pb-3">
               <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-white/72 sm:text-[9px]">
-                Systems
+                Engineer
               </span>
             </div>
           ) : null}
@@ -228,7 +229,7 @@ function HeroPortraitCard({ compact = false }: { compact?: boolean }) {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] !text-white/55">
-                  Editorial anchor
+                  Engineering philosophy
                 </p>
                 <p className="mt-1 text-[12px] leading-5 !text-white/80">
                   Systems-minded engineering, delivered with product judgment.

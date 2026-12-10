@@ -337,9 +337,28 @@ export function itemListJsonLd({
   };
 }
 
-export function homePageJsonLdGraph(): JsonLd[] {
-  return [
-    { "@context": "https://schema.org", ...personEntity() },
-    websiteJsonLd(),
-  ];
+export function homePageJsonLdGraph(): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      personEntity(),
+      {
+        "@type": "WebSite",
+        name: siteConfig.name,
+        url: absoluteUrl("/"),
+        description: siteConfig.description,
+        inLanguage: getPublicLocales().map((locale) => localeLanguageTags[locale]),
+        publisher: { "@id": PERSON_ID },
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": absoluteUrl("/#profilepage"),
+        name: `${siteConfig.name} — Portfolio`,
+        url: absoluteUrl("/"),
+        description: seoConfig.positioning,
+        mainEntity: { "@id": PERSON_ID },
+        inLanguage: "en",
+      },
+    ],
+  };
 }

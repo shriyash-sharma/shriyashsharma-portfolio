@@ -86,6 +86,8 @@ export function AssistantPanel({
   return (
     <div
       data-assistant-panel
+      role="region"
+      aria-label="Portfolio AI assistant"
       className={[
         "flex h-full min-h-0 min-w-0 w-full max-w-full flex-col",
         inDrawer
@@ -112,6 +114,8 @@ export function AssistantPanel({
 
       <div
         ref={scrollerRef}
+        role="log"
+        aria-label="Conversation messages"
         className={[
           "min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain",
           inDrawer
@@ -127,12 +131,12 @@ export function AssistantPanel({
             onPick={(prompt) => void ask(prompt)}
           />
         ) : (
-          <ul className="flex min-w-0 max-w-full flex-col gap-3">
+          <ul aria-live="polite" aria-relevant="additions" className="flex min-w-0 max-w-full flex-col gap-3">
             {messages.map((message) => (
               <MessageBubble key={message.id} message={message} />
             ))}
             {isLoading ? (
-              <li className="text-[12px] text-[var(--color-muted)]">
+              <li aria-live="assertive" className="text-[12px] text-[var(--color-muted)]">
                 Retrieving sources and drafting an answer…
               </li>
             ) : null}

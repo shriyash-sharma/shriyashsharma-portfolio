@@ -32,7 +32,7 @@ export function BrandMark({
     >
       <Image
         src={siteConfig.brand.logo}
-        alt=""
+        alt={siteConfig.name}
         width={160}
         height={107}
         data-brand-art=""
