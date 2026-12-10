@@ -35,6 +35,7 @@ export function BrandMark({
         alt=""
         width={160}
         height={107}
+        data-brand-art=""
         className={cn(
           "h-11 w-auto max-h-[48px] shrink-0 object-contain object-left md:h-12 md:max-h-[52px]",
           lightIcon ? ["opacity-[0.96]", lightOnDarkFilter] : "opacity-[0.98] saturate-[0.92]",
@@ -48,6 +49,7 @@ export function BrandMark({
           width={1203}
           height={288}
           unoptimized
+          data-brand-art=""
           className={cn(
             // Tight viewBox in SVG crops excess canvas so type reads larger at a given CSS height.
             "hidden h-8 w-auto shrink-0 object-contain object-left sm:block sm:h-9 md:h-10 lg:h-11 xl:h-12 2xl:h-[52px]",
