@@ -10,65 +10,86 @@ type ToolCardProps = {
   isStart?: boolean;
 };
 
+/** One accent color per tool, used for its step number and icon. */
+const TOOL_ACCENTS: Record<string, string> = {
+  "embedding-visualizer": "#0ea5e9",
+  "semantic-search-playground": "#8b5cf6",
+  "context-window-visualizer": "#f59e0b",
+  "rag-explorer": "#10b981",
+  "vector-search-explorer": "#f43f5e",
+  "prompt-engineering-lab": "#6366f1",
+  "ai-agent-simulator": "#f97316",
+};
+
+const FALLBACK_ACCENT = "#71717a";
+
 /**
  * A single AI Lab tool card. Available tools link to their route and show
  * their step in the learning path plus what the visitor will learn.
  */
 export function ToolCard({ tool, href, isStart = false }: ToolCardProps) {
   const Icon = tool.icon;
+  const accent = TOOL_ACCENTS[tool.slug] ?? FALLBACK_ACCENT;
 
   return (
     <Link
       href={href}
       aria-label={`Open ${tool.title}`}
-      className="h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]"
+      style={{ "--acc": accent } as React.CSSProperties}
+      className={cn(
+        "h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]",
+        isStart && "sm:col-span-2"
+      )}
     >
       <div
         className={cn(
-          "group relative flex h-full flex-col gap-4 rounded-xl border p-5 sm:p-6",
+          "group relative flex h-full flex-col gap-5 rounded-2xl border p-5 sm:p-6",
           "bg-[var(--color-surface)] transition-[border-color,background-color] duration-200 ease-out",
-          "hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-2)]",
+          "hover:border-[var(--acc)] hover:bg-[var(--color-surface-2)]",
           isStart
             ? "border-[var(--color-border-strong)]"
             : "border-[var(--color-border)]"
         )}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {tool.step ? (
+              <span
+                className="text-[44px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[var(--acc)]"
+                aria-hidden
+              >
+                {tool.step}
+              </span>
+            ) : null}
+            {isStart ? (
+              <span className="rounded-full border border-[color-mix(in_srgb,var(--acc)_40%,transparent)] bg-[color-mix(in_srgb,var(--acc)_14%,transparent)] px-2.5 py-1 text-[12px] font-semibold text-[var(--color-foreground)]">
+                Start here
+              </span>
+            ) : null}
+          </div>
           <span
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-foreground)]"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--acc)_30%,transparent)] bg-[color-mix(in_srgb,var(--acc)_12%,transparent)] text-[var(--acc)]"
             aria-hidden
           >
-            <Icon size={18} />
+            <Icon size={20} />
           </span>
-          {tool.step ? (
-            <span
-              className={cn(
-                "rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em]",
-                isStart
-                  ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
-                  : "border-[var(--color-border)] text-[var(--color-secondary)]"
-              )}
-            >
-              {isStart ? `Step ${tool.step} · Start here` : `Step ${tool.step}`}
-            </span>
-          ) : null}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <h3 className="text-[16px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
+          <h3 className="text-[19px] !font-bold tracking-[-0.015em] text-[var(--color-foreground)]">
             {tool.title}
           </h3>
-          <p className="text-[12.5px] font-medium text-[var(--color-secondary)]">
+          <p className="text-[13.5px] font-medium text-[var(--color-foreground)]">
             {tool.tagline}
           </p>
-          <p className="mt-1 text-[13px] leading-relaxed text-[var(--color-secondary)]">
+          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[var(--color-secondary)]">
             {tool.description}
           </p>
         </div>
 
         {tool.learn ? (
-          <p className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-[12.5px] leading-relaxed text-[var(--color-foreground)]">
-            <span className="font-medium">You&apos;ll learn: </span>
+          <p className="rounded-r-lg border-l-[3px] border-[var(--acc)] bg-[var(--color-surface-2)] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[var(--color-foreground)]">
+            <span className="font-semibold">You&apos;ll learn: </span>
             {tool.learn}
           </p>
         ) : null}
@@ -84,11 +105,11 @@ export function ToolCard({ tool, href, isStart = false }: ToolCardProps) {
           ))}
         </div>
 
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-foreground)]">
+        <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--color-foreground)]">
           Open tool
           <ArrowRight
             size={14}
-            className="transition-transform duration-200 group-hover:translate-x-0.5"
+            className="transition-transform duration-200 group-hover:translate-x-1"
           />
         </span>
       </div>
@@ -100,7 +121,7 @@ export function ToolCard({ tool, href, isStart = false }: ToolCardProps) {
 export function ComingSoonItem({ tool }: { tool: AiLabTool }) {
   const Icon = tool.icon;
   return (
-    <li className="flex items-start gap-3 rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/40 p-3.5">
+    <li className="flex items-start gap-3 rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)]/40 p-3.5">
       <span
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-muted)]"
         aria-hidden
@@ -108,7 +129,7 @@ export function ComingSoonItem({ tool }: { tool: AiLabTool }) {
         <Icon size={15} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[13.5px] font-medium text-[var(--color-foreground)]">
+        <span className="text-[13.5px] font-semibold text-[var(--color-foreground)]">
           {tool.title}
         </span>
         <span className="text-[12.5px] leading-relaxed text-[var(--color-secondary)]">

@@ -7,7 +7,6 @@ import { VisitorPresenceTracker } from "@/components/analytics/visitor-presence-
 import { DocumentLocaleSync } from "@/components/layout/document-locale-sync";
 import { SkipLink } from "@/components/layout/skip-link";
 import { localeConfigs } from "@/lib/i18n/config";
-import { siteConfig } from "@/lib/constants/site";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { hasPublishedBlogPosts } from "@/lib/services/content-service";
 import "@/styles/globals.css";
@@ -32,7 +31,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: siteConfig.themeColor,
+  // The site defaults to the light theme. ThemeToggle updates this meta tag
+  // when a visitor switches to dark.
+  themeColor: "#fafaf9",
 };
 
 /** Re-check whether Blog should appear in navigation as posts get published. */
@@ -60,6 +61,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="light"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
@@ -76,7 +78,7 @@ export default async function RootLayout({
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("ss_theme_v1")==="light")document.documentElement.dataset.theme="light"}catch(e){}`,
+            __html: `try{if(localStorage.getItem("ss_theme_v1")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`,
           }}
         />
         <AnalyticsPageTracker />
