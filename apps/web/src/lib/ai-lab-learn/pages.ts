@@ -52,6 +52,15 @@ export const EXPLAINER_PAGES: LearnPage[] = [
     publishedAt: PUBLISHED_AT,
   },
   {
+    path: "/ai-lab/learn/how-many-chunks-should-rag-retrieve",
+    title: "How Many Chunks Should RAG Retrieve?",
+    shortTitle: "How many chunks should RAG retrieve?",
+    description:
+      "Start with about 4 chunks, then adjust from the answers. Here is what chunks and retrieve mean, and how to test the number.",
+    group: "explainer",
+    publishedAt: PUBLISHED_AT,
+  },
+  {
     path: "/ai-lab/learn/keyword-vs-semantic-search",
     title: "Keyword Search vs Semantic Search",
     shortTitle: "Keyword vs semantic search",

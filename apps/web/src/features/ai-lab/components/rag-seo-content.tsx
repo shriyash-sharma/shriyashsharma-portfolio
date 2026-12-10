@@ -156,6 +156,11 @@ export function RagSeoContent() {
           </h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <RelatedLink
+              href="/ai-lab/learn/how-many-chunks-should-rag-retrieve"
+              title="How many chunks should RAG retrieve?"
+              description="Start with about 4 chunks, then adjust the number from the answers."
+            />
+            <RelatedLink
               href="/ai-lab/semantic-search-playground"
               title="Semantic Search Playground"
               description="Compare keyword search with semantic retrieval, the core ranking step inside RAG."
