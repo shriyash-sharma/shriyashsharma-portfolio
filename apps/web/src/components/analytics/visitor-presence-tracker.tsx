@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const PRESENCE_KEY = "ss_visitor_presence_sent_v1";
 const LANDING_PATH_KEY = "ss_visitor_landing_path_v1";
-const PRESENCE_DWELL_MS = 2000;
+const PRESENCE_DWELL_MS = 3000;
 
 /** First page of this tab session (frozen so client navigations don't rewrite it). */
 function freezeLandingPath(): string {
@@ -86,7 +86,7 @@ function pingVisitorPresence() {
   });
 }
 
-/** Once per tab session after ~2s visible stay on public pages. */
+/** Once per tab session after ~3s visible stay on public pages. */
 export function VisitorPresenceTracker() {
   const pathname = usePathname();
 
