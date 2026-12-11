@@ -54,7 +54,7 @@ export default function RagExplorerPage() {
         ]}
       />
       <PageShell>
-        <Section>
+        <Section className="!pt-6 sm:!pt-8 xl:!pt-10">
           <div className="flex flex-col gap-8">
             <header className="flex flex-col gap-4">
               <Link
