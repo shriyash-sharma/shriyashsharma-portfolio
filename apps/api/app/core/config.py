@@ -60,7 +60,7 @@ class Settings(BaseSettings):
     groq_base_url: str = "https://api.groq.com/openai/v1"
 
     # --- AI Lab / RAG Explorer (educational tool over user-supplied text) ----
-    ai_lab_max_content_chars: int = 9000
+    ai_lab_max_content_chars: int = 15000
     ai_lab_max_chunks: int = 40
     ai_lab_default_top_k: int = 4
     ai_lab_vector_preview_dims: int = 8

@@ -1,4 +1,4 @@
-const DEFAULT_AI_LAB_MAX_CONTENT_CHARS = 9000;
+const DEFAULT_AI_LAB_MAX_CONTENT_CHARS = 15000;
 
 export function getAiLabMaxContentChars(): number {
   const parsed = Number.parseInt(
