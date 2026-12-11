@@ -19,7 +19,7 @@ export function ContentCrossLinks({ links }: ContentCrossLinksProps) {
   return (
     <nav
       aria-label="Related sections"
-      className="grid gap-4 border-t border-[var(--color-border)] pt-10 sm:grid-cols-2"
+      className="mt-14 grid gap-4 border-t border-[var(--color-border)] pt-10 sm:grid-cols-2"
     >
       {links.map((link) => (
         <Link
