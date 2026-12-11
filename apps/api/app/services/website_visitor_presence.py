@@ -73,6 +73,7 @@ def _ist_day_bounds(start: date | None, end: date | None):
 
 
 _MAX_DWELL_SECONDS = 7 * 24 * 3600
+_MAX_PAGE_DWELLS = 40
 
 
 def _clamp_dwell(dwell_seconds: int | None) -> int:
@@ -81,6 +82,45 @@ def _clamp_dwell(dwell_seconds: int | None) -> int:
     except (TypeError, ValueError):
         return 0
     return max(0, min(value, _MAX_DWELL_SECONDS))
+
+
+def _normalize_page_dwells(raw: dict | None) -> dict[str, int] | None:
+    if not isinstance(raw, dict) or not raw:
+        return None
+    cleaned: dict[str, int] = {}
+    for key, value in raw.items():
+        path = str(key or "").strip()[:512]
+        if not path.startswith("/"):
+            continue
+        seconds = _clamp_dwell(value if isinstance(value, int) else None)
+        if seconds <= 0:
+            continue
+        cleaned[path] = max(cleaned.get(path, 0), seconds)
+        if len(cleaned) >= _MAX_PAGE_DWELLS:
+            break
+    return cleaned or None
+
+
+def _merge_page_dwells(
+    existing: dict | None, incoming: dict[str, int] | None
+) -> dict[str, int] | None:
+    if not incoming:
+        return existing if isinstance(existing, dict) else None
+    merged: dict[str, int] = {}
+    if isinstance(existing, dict):
+        for key, value in existing.items():
+            path = str(key or "").strip()[:512]
+            if not path.startswith("/"):
+                continue
+            seconds = _clamp_dwell(value if isinstance(value, int) else None)
+            if seconds > 0:
+                merged[path] = seconds
+    for path, seconds in incoming.items():
+        merged[path] = max(merged.get(path, 0), seconds)
+    if len(merged) > _MAX_PAGE_DWELLS:
+        top = sorted(merged.items(), key=lambda item: item[1], reverse=True)
+        merged = dict(top[:_MAX_PAGE_DWELLS])
+    return merged or None
 
 
 async def record_presence(
@@ -95,8 +135,10 @@ async def record_presence(
     nav_type: str | None = None,
     client_session_id: str | None = None,
     dwell_seconds: int | None = None,
+    page_dwells: dict | None = None,
 ) -> WebsiteVisitorPresence:
     dwell = _clamp_dwell(dwell_seconds)
+    pages = _normalize_page_dwells(page_dwells)
     sid = (client_session_id or "").strip()[:64] or None
     if sid:
         existing = await db.scalar(
@@ -107,6 +149,9 @@ async def record_presence(
         if existing is not None:
             if dwell > (existing.dwell_seconds or 0):
                 existing.dwell_seconds = dwell
+            merged = _merge_page_dwells(existing.page_dwells, pages)
+            if merged is not None:
+                existing.page_dwells = merged
             await db.commit()
             await db.refresh(existing)
             return existing
@@ -117,6 +162,7 @@ async def record_presence(
         user_agent=(user_agent or None) and user_agent[:512],
         client_session_id=sid,
         dwell_seconds=dwell or None,
+        page_dwells=pages,
         page_path=(page_path or None) and page_path[:512],
         referrer=(referrer or None) and referrer[:512],
         landing_source=(landing_source or None) and landing_source[:256],
@@ -372,6 +418,15 @@ async def presence_report(
             device_browser=row.device_browser,
             locale=row.locale,
             dwell_seconds=row.dwell_seconds,
+            page_dwells=(
+                {
+                    str(k): int(v)
+                    for k, v in row.page_dwells.items()
+                    if isinstance(k, str) and isinstance(v, (int, float))
+                }
+                if isinstance(row.page_dwells, dict)
+                else None
+            ),
             created_at=row.created_at,
         )
         for row in rows

@@ -14,6 +14,7 @@ class RecordVisitorPresenceRequest(BaseModel):
     nav_type: str | None = Field(None, max_length=32)
     session_id: str | None = Field(None, max_length=64)
     dwell_seconds: int | None = Field(None, ge=0, le=604800)
+    page_dwells: dict[str, int] | None = None
 
 
 class WebsiteVisitorCountItem(BaseModel):
@@ -50,6 +51,7 @@ class WebsiteVisitorPresenceItem(BaseModel):
     device_browser: str | None = None
     locale: str | None = None
     dwell_seconds: int | None = None
+    page_dwells: dict[str, int] | None = None
     created_at: datetime
 
 

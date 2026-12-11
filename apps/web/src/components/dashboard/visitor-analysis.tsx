@@ -19,6 +19,7 @@ type VisitorRow = {
   device_os?: string | null;
   device_browser?: string | null;
   dwell_seconds?: number | null;
+  page_dwells?: Record<string, number> | null;
   created_at: string;
 };
 
@@ -56,6 +57,14 @@ function formatDwell(seconds?: number | null) {
   if (h > 0) return `${h}h ${m}m`;
   if (m > 0) return `${m}m ${s}s`;
   return `${s}s`;
+}
+
+function pageDwellEntries(dwells?: Record<string, number> | null) {
+  if (!dwells) return [];
+  return Object.entries(dwells)
+    .filter(([, seconds]) => typeof seconds === "number" && seconds > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
 }
 
 function Pill({ label }: { label: string }) {
@@ -255,6 +264,12 @@ export function VisitorAnalysis() {
                 {formatDwell(row.dwell_seconds) ? (
                   <Pill label={`Stayed: ${formatDwell(row.dwell_seconds)}`} />
                 ) : null}
+                {pageDwellEntries(row.page_dwells).map(([path, seconds]) => (
+                  <Pill
+                    key={`${row.id}-${path}`}
+                    label={`${path} · ${formatDwell(seconds)}`}
+                  />
+                ))}
                 {row.landing_source ? (
                   <Pill label={`Landed via: ${row.landing_source}`} />
                 ) : null}
