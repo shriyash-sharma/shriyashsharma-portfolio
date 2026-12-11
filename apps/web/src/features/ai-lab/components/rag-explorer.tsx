@@ -225,7 +225,7 @@ export function RagExplorer({
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={handleQuestionKeyDown}
-        placeholder="e.g. Why does RAG reduce hallucinations?"
+        placeholder="Type your own question, or click one below"
         spellCheck={false}
         rows={2}
         className={cn(
@@ -236,11 +236,19 @@ export function RagExplorer({
         )}
       />
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--color-secondary)]">
-          Or try an example
+      <div className="flex flex-col gap-2.5 rounded-lg border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-2)] p-3">
+        <span
+          className={cn(
+            "flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--color-foreground)]",
+            !question && "animate-pulse"
+          )}
+        >
+          <Sparkles size={13} />
+          {question
+            ? "Nice pick. Now press Run to see how the answer is built."
+            : "New here? Click a question to try it."}
         </span>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {RAG_EXPLORER_EXAMPLE_QUESTIONS.map((example) => (
             <button
               key={example}
@@ -248,19 +256,26 @@ export function RagExplorer({
               onClick={() => setQuestion(example)}
               aria-pressed={question === example}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-[12px] transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-left text-[12.5px] font-medium transition-all duration-200",
+                "hover:-translate-y-0.5 hover:shadow-md active:translate-y-0",
                 question === example
-                  ? "border-[var(--color-border-strong)] bg-[var(--color-surface-3)] text-[var(--color-foreground)]"
-                  : "border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
+                  ? "border-[var(--color-foreground)] bg-[var(--color-foreground)] text-[var(--color-background)]"
+                  : "border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-foreground)] hover:border-[var(--color-foreground)]"
               )}
             >
+              <span aria-hidden="true" className="text-[var(--color-muted)]">→</span>
               {example}
             </button>
           ))}
         </div>
       </div>
 
-      <Button type="submit" disabled={!canSubmit} className="w-full" size="lg">
+      <Button
+        type="submit"
+        disabled={!canSubmit}
+        className={cn("w-full transition-shadow", canSubmit && question && "shadow-lg")}
+        size="lg"
+      >
         <Sparkles size={15} />
         {status === "loading" ? "Running pipeline…" : "Run RAG pipeline"}
       </Button>
