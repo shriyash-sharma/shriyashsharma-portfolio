@@ -57,7 +57,7 @@ export default function PrivacyPage() {
               Visitor presence (first-party)
             </h2>
             <p>
-              If you stay on a public page briefly (about two seconds), the site may store
+              If you stay on a public page briefly (about three seconds), the site may store
               your IP address, an approximate city/region estimated from that IP, the page
               path, referrer or UTM landing source, browser navigation type,
               device/OS/browser inferred from the user-agent, and an approximate visible
