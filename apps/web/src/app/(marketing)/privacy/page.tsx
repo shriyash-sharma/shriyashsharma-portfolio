@@ -59,8 +59,9 @@ export default function PrivacyPage() {
             <p>
               If you stay on a public page briefly (about two seconds), the site may store
               your IP address, an approximate city/region estimated from that IP, the page
-              path, referrer or UTM landing source, browser navigation type, and
-              device/OS/browser inferred from the user-agent. This is for lead and abuse
+              path, referrer or UTM landing source, browser navigation type,
+              device/OS/browser inferred from the user-agent, and an approximate visible
+              time on the site (updated while the tab is open). This is for lead and abuse
               analysis on my dashboard. It is not precise GPS location. Brief bounce visits
               and known crawlers are not stored.
             </p>
