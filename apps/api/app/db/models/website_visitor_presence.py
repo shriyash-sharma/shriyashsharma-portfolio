@@ -3,6 +3,7 @@
 from datetime import datetime
 
 from sqlalchemy import DateTime, Index, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -29,6 +30,7 @@ class WebsiteVisitorPresence(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
     client_session_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     dwell_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_dwells: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     page_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     referrer: Mapped[str | None] = mapped_column(String(512), nullable=True)
     landing_source: Mapped[str | None] = mapped_column(String(256), nullable=True)

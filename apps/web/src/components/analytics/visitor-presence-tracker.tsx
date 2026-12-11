@@ -14,17 +14,23 @@ const dwellClock = {
   opened: false,
   accumulatedMs: 0,
   visibleStartedAt: 0,
+  currentPath: "",
+  pageMs: {} as Record<string, number>,
   listenersBound: false,
   openTimer: 0 as number | undefined,
   heartbeatTimer: 0 as number | undefined,
 };
 
-/** First page of this tab session (frozen so client navigations don't rewrite it). */
-function freezeLandingPath(): string {
-  const current = `${window.location.pathname || "/"}${window.location.search || ""}`.slice(
+function livePath(): string {
+  return `${window.location.pathname || "/"}${window.location.search || ""}`.slice(
     0,
     512
   );
+}
+
+/** First page of this tab session (frozen so client navigations don't rewrite it). */
+function freezeLandingPath(): string {
+  const current = livePath();
   try {
     const existing = sessionStorage.getItem(LANDING_PATH_KEY);
     if (existing) return existing.slice(0, 512);
@@ -99,6 +105,33 @@ function collectLandingAttribution() {
   };
 }
 
+function addPageMs(path: string, ms: number) {
+  if (!path || ms <= 0) return;
+  dwellClock.pageMs[path] = (dwellClock.pageMs[path] || 0) + ms;
+}
+
+function flushActivePage() {
+  if (!dwellClock.currentPath || !dwellClock.visibleStartedAt) return;
+  const elapsed = Date.now() - dwellClock.visibleStartedAt;
+  addPageMs(dwellClock.currentPath, elapsed);
+  dwellClock.accumulatedMs += elapsed;
+  dwellClock.visibleStartedAt = 0;
+}
+
+function notePath(path: string) {
+  const next = (path || "/").slice(0, 512);
+  if (!dwellClock.currentPath) {
+    dwellClock.currentPath = next;
+    return;
+  }
+  if (next === dwellClock.currentPath) return;
+  if (document.visibilityState === "visible" && dwellClock.visibleStartedAt) {
+    flushActivePage();
+    dwellClock.visibleStartedAt = Date.now();
+  }
+  dwellClock.currentPath = next;
+}
+
 function visibleMs() {
   let total = dwellClock.accumulatedMs;
   if (document.visibilityState === "visible" && dwellClock.visibleStartedAt) {
@@ -109,6 +142,26 @@ function visibleMs() {
 
 function dwellSeconds() {
   return Math.max(0, Math.floor(visibleMs() / 1000));
+}
+
+function pageDwellsPayload(): Record<string, number> {
+  const out: Record<string, number> = {};
+  const live =
+    document.visibilityState === "visible" && dwellClock.visibleStartedAt
+      ? Date.now() - dwellClock.visibleStartedAt
+      : 0;
+  const paths = new Set([
+    ...Object.keys(dwellClock.pageMs),
+    ...(dwellClock.currentPath ? [dwellClock.currentPath] : []),
+  ]);
+  for (const path of paths) {
+    const ms =
+      (dwellClock.pageMs[path] || 0) +
+      (path === dwellClock.currentPath ? live : 0);
+    const seconds = Math.floor(ms / 1000);
+    if (seconds > 0) out[path] = seconds;
+  }
+  return out;
 }
 
 function postPresence(body: Record<string, unknown>, useBeacon: boolean) {
@@ -150,16 +203,14 @@ function sendPresence(opts?: { beacon?: boolean; forceOpen?: boolean }) {
       ...collectLandingAttribution(),
       session_id: clientSessionId(),
       dwell_seconds: dwellSeconds(),
+      page_dwells: pageDwellsPayload(),
     },
     opts?.beacon === true
   );
 }
 
 function pauseVisibleClock() {
-  if (dwellClock.visibleStartedAt) {
-    dwellClock.accumulatedMs += Date.now() - dwellClock.visibleStartedAt;
-    dwellClock.visibleStartedAt = 0;
-  }
+  flushActivePage();
 }
 
 function resumeVisibleClock() {
@@ -171,6 +222,7 @@ function resumeVisibleClock() {
 function ensureDwellTracking() {
   if (dwellClock.listenersBound) return;
   dwellClock.listenersBound = true;
+  notePath(livePath());
   resumeVisibleClock();
 
   try {
@@ -212,7 +264,7 @@ function ensureDwellTracking() {
   }
 }
 
-/** Once per tab session after ~3s visible stay; heartbeats update visible dwell. */
+/** Once per tab session after ~3s visible stay; heartbeats update per-page dwell. */
 export function VisitorPresenceTracker() {
   const pathname = usePathname();
 
@@ -221,6 +273,7 @@ export function VisitorPresenceTracker() {
     if (pathname.startsWith("/dashboard") || pathname === "/login") return;
     freezeLandingPath();
     clientSessionId();
+    notePath(livePath());
     ensureDwellTracking();
   }, [pathname]);
 

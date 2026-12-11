@@ -36,5 +36,6 @@ async def record_visitor_presence(
         nav_type=payload.nav_type,
         client_session_id=payload.session_id,
         dwell_seconds=payload.dwell_seconds,
+        page_dwells=payload.page_dwells,
     )
     background_tasks.add_task(resolve_pending_presences)
