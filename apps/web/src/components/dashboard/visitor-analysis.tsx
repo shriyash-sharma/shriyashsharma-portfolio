@@ -18,6 +18,7 @@ type VisitorRow = {
   device_type?: string | null;
   device_os?: string | null;
   device_browser?: string | null;
+  dwell_seconds?: number | null;
   created_at: string;
 };
 
@@ -32,6 +33,7 @@ type VisitorReport = {
     top_landing_sources: CountItem[];
     top_device_types: CountItem[];
     top_pages: CountItem[];
+    avg_dwell_seconds?: number | null;
   };
   items: VisitorRow[];
   total: number;
@@ -44,6 +46,16 @@ function formatWhen(iso: string) {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+function formatDwell(seconds?: number | null) {
+  if (seconds == null || seconds <= 0) return "";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
 }
 
 function Pill({ label }: { label: string }) {
@@ -128,6 +140,14 @@ export function VisitorAnalysis() {
           <Stat label="Unique IPs" value={summary.unique_ips} />
           <Stat label="Today" value={summary.today_count} />
           <Stat label="Last 7 days" value={summary.last_7d_count} />
+          {formatDwell(summary.avg_dwell_seconds) ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[12px]">
+              <span className="font-semibold text-[var(--color-foreground)]">
+                {formatDwell(summary.avg_dwell_seconds)}
+              </span>
+              <span className="text-[var(--color-muted)]">avg stay</span>
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -231,6 +251,9 @@ export function VisitorAnalysis() {
                 {row.ip_address ? <Pill label={row.ip_address} /> : null}
                 {row.page_path ? (
                   <Pill label={`Landed on: ${row.page_path}`} />
+                ) : null}
+                {formatDwell(row.dwell_seconds) ? (
+                  <Pill label={`Stayed: ${formatDwell(row.dwell_seconds)}`} />
                 ) : null}
                 {row.landing_source ? (
                   <Pill label={`Landed via: ${row.landing_source}`} />

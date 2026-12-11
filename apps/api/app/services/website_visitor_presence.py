@@ -72,6 +72,17 @@ def _ist_day_bounds(start: date | None, end: date | None):
     return lo, hi
 
 
+_MAX_DWELL_SECONDS = 7 * 24 * 3600
+
+
+def _clamp_dwell(dwell_seconds: int | None) -> int:
+    try:
+        value = int(dwell_seconds or 0)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(value, _MAX_DWELL_SECONDS))
+
+
 async def record_presence(
     db: AsyncSession,
     *,
@@ -82,11 +93,30 @@ async def record_presence(
     locale: str | None,
     landing_source: str | None = None,
     nav_type: str | None = None,
+    client_session_id: str | None = None,
+    dwell_seconds: int | None = None,
 ) -> WebsiteVisitorPresence:
+    dwell = _clamp_dwell(dwell_seconds)
+    sid = (client_session_id or "").strip()[:64] or None
+    if sid:
+        existing = await db.scalar(
+            select(WebsiteVisitorPresence).where(
+                WebsiteVisitorPresence.client_session_id == sid
+            )
+        )
+        if existing is not None:
+            if dwell > (existing.dwell_seconds or 0):
+                existing.dwell_seconds = dwell
+            await db.commit()
+            await db.refresh(existing)
+            return existing
+
     device = parse_visitor_device(user_agent)
     row = WebsiteVisitorPresence(
         ip_address=(ip or None) and ip[:64],
         user_agent=(user_agent or None) and user_agent[:512],
+        client_session_id=sid,
+        dwell_seconds=dwell or None,
         page_path=(page_path or None) and page_path[:512],
         referrer=(referrer or None) and referrer[:512],
         landing_source=(landing_source or None) and landing_source[:256],
@@ -305,6 +335,15 @@ async def presence_report(
     top_pages = await _top_counts(
         db, WebsiteVisitorPresence.page_path, clauses=base_clauses
     )
+    avg_dwell_raw = await db.scalar(
+        select(func.avg(WebsiteVisitorPresence.dwell_seconds)).where(
+            WebsiteVisitorPresence.dwell_seconds.is_not(None),
+            *base_clauses,
+        )
+    )
+    avg_dwell_seconds = (
+        int(round(float(avg_dwell_raw))) if avg_dwell_raw is not None else None
+    )
 
     rows = (
         await db.scalars(
@@ -332,6 +371,7 @@ async def presence_report(
             device_os=row.device_os,
             device_browser=row.device_browser,
             locale=row.locale,
+            dwell_seconds=row.dwell_seconds,
             created_at=row.created_at,
         )
         for row in rows
@@ -348,6 +388,7 @@ async def presence_report(
             top_landing_sources=top_landing_sources,
             top_device_types=top_device_types,
             top_pages=top_pages,
+            avg_dwell_seconds=avg_dwell_seconds,
         ),
         items=items,
         total=total,

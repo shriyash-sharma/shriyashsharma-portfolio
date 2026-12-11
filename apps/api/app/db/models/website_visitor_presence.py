@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Index, String
+from sqlalchemy import DateTime, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -18,10 +18,17 @@ class WebsiteVisitorPresence(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("ix_website_visitor_presences_ip_city", "ip_city"),
         Index("ix_website_visitor_presences_landing_source", "landing_source"),
         Index("ix_website_visitor_presences_device_type", "device_type"),
+        Index(
+            "ix_website_visitor_presences_client_session_id",
+            "client_session_id",
+            unique=True,
+        ),
     )
 
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    client_session_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    dwell_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     page_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     referrer: Mapped[str | None] = mapped_column(String(512), nullable=True)
     landing_source: Mapped[str | None] = mapped_column(String(256), nullable=True)

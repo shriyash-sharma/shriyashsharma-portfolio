@@ -12,6 +12,8 @@ class RecordVisitorPresenceRequest(BaseModel):
     locale: str | None = Field(None, max_length=32)
     landing_source: str | None = Field(None, max_length=256)
     nav_type: str | None = Field(None, max_length=32)
+    session_id: str | None = Field(None, max_length=64)
+    dwell_seconds: int | None = Field(None, ge=0, le=604800)
 
 
 class WebsiteVisitorCountItem(BaseModel):
@@ -29,6 +31,7 @@ class WebsiteVisitorPresenceSummary(BaseModel):
     top_landing_sources: list[WebsiteVisitorCountItem] = Field(default_factory=list)
     top_device_types: list[WebsiteVisitorCountItem] = Field(default_factory=list)
     top_pages: list[WebsiteVisitorCountItem] = Field(default_factory=list)
+    avg_dwell_seconds: int | None = None
 
 
 class WebsiteVisitorPresenceItem(BaseModel):
@@ -46,6 +49,7 @@ class WebsiteVisitorPresenceItem(BaseModel):
     device_os: str | None = None
     device_browser: str | None = None
     locale: str | None = None
+    dwell_seconds: int | None = None
     created_at: datetime
 
 

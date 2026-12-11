@@ -5,7 +5,19 @@ import { usePathname } from "next/navigation";
 
 const PRESENCE_KEY = "ss_visitor_presence_sent_v1";
 const LANDING_PATH_KEY = "ss_visitor_landing_path_v1";
+const SESSION_KEY = "ss_visitor_session_id_v1";
 const PRESENCE_DWELL_MS = 3000;
+const HEARTBEAT_MS = 15_000;
+
+/** Tab-scoped visible-time clock (survives SPA remounts of this component). */
+const dwellClock = {
+  opened: false,
+  accumulatedMs: 0,
+  visibleStartedAt: 0,
+  listenersBound: false,
+  openTimer: 0 as number | undefined,
+  heartbeatTimer: 0 as number | undefined,
+};
 
 /** First page of this tab session (frozen so client navigations don't rewrite it). */
 function freezeLandingPath(): string {
@@ -21,6 +33,25 @@ function freezeLandingPath(): string {
     /* private mode */
   }
   return current;
+}
+
+function clientSessionId(): string {
+  try {
+    const existing = sessionStorage.getItem(SESSION_KEY);
+    if (existing) return existing.slice(0, 64);
+  } catch {
+    /* private mode */
+  }
+  const id =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  try {
+    sessionStorage.setItem(SESSION_KEY, id);
+  } catch {
+    /* private mode */
+  }
+  return id.slice(0, 64);
 }
 
 function collectLandingAttribution() {
@@ -68,25 +99,120 @@ function collectLandingAttribution() {
   };
 }
 
-function pingVisitorPresence() {
-  if (document.visibilityState === "hidden") return;
-  try {
-    if (sessionStorage.getItem(PRESENCE_KEY)) return;
-    sessionStorage.setItem(PRESENCE_KEY, "1");
-  } catch {
-    /* private mode */
+function visibleMs() {
+  let total = dwellClock.accumulatedMs;
+  if (document.visibilityState === "visible" && dwellClock.visibleStartedAt) {
+    total += Date.now() - dwellClock.visibleStartedAt;
+  }
+  return total;
+}
+
+function dwellSeconds() {
+  return Math.max(0, Math.floor(visibleMs() / 1000));
+}
+
+function postPresence(body: Record<string, unknown>, useBeacon: boolean) {
+  const payload = JSON.stringify(body);
+  if (useBeacon && typeof navigator.sendBeacon === "function") {
+    try {
+      const ok = navigator.sendBeacon(
+        "/api/visitor/presence",
+        new Blob([payload], { type: "application/json" })
+      );
+      if (ok) return;
+    } catch {
+      /* fall through */
+    }
   }
   void fetch("/api/visitor/presence", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(collectLandingAttribution()),
+    body: payload,
     keepalive: true,
   }).catch(() => {
     /* best-effort */
   });
 }
 
-/** Once per tab session after ~3s visible stay on public pages. */
+function sendPresence(opts?: { beacon?: boolean; forceOpen?: boolean }) {
+  const forceOpen = opts?.forceOpen === true;
+  if (!dwellClock.opened && !forceOpen) return;
+  if (!dwellClock.opened) {
+    try {
+      sessionStorage.setItem(PRESENCE_KEY, "1");
+    } catch {
+      /* private mode */
+    }
+    dwellClock.opened = true;
+  }
+  postPresence(
+    {
+      ...collectLandingAttribution(),
+      session_id: clientSessionId(),
+      dwell_seconds: dwellSeconds(),
+    },
+    opts?.beacon === true
+  );
+}
+
+function pauseVisibleClock() {
+  if (dwellClock.visibleStartedAt) {
+    dwellClock.accumulatedMs += Date.now() - dwellClock.visibleStartedAt;
+    dwellClock.visibleStartedAt = 0;
+  }
+}
+
+function resumeVisibleClock() {
+  if (document.visibilityState === "visible" && !dwellClock.visibleStartedAt) {
+    dwellClock.visibleStartedAt = Date.now();
+  }
+}
+
+function ensureDwellTracking() {
+  if (dwellClock.listenersBound) return;
+  dwellClock.listenersBound = true;
+  resumeVisibleClock();
+
+  try {
+    if (sessionStorage.getItem(PRESENCE_KEY)) dwellClock.opened = true;
+  } catch {
+    /* private mode */
+  }
+
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") {
+      pauseVisibleClock();
+      if (dwellClock.opened) sendPresence({ beacon: true });
+      return;
+    }
+    resumeVisibleClock();
+    if (dwellClock.opened) sendPresence();
+  };
+
+  const onPageHide = () => {
+    pauseVisibleClock();
+    if (dwellClock.opened) sendPresence({ beacon: true });
+  };
+
+  document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("pagehide", onPageHide);
+
+  if (!dwellClock.opened) {
+    dwellClock.openTimer = window.setTimeout(() => {
+      if (document.visibilityState === "hidden") return;
+      sendPresence({ forceOpen: true });
+      dwellClock.heartbeatTimer = window.setInterval(() => {
+        if (document.visibilityState === "visible") sendPresence();
+      }, HEARTBEAT_MS);
+    }, PRESENCE_DWELL_MS);
+  } else if (dwellClock.heartbeatTimer == null) {
+    dwellClock.heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") sendPresence();
+    }, HEARTBEAT_MS);
+  }
+}
+
+/** Once per tab session after ~3s visible stay; heartbeats update visible dwell. */
 export function VisitorPresenceTracker() {
   const pathname = usePathname();
 
@@ -94,33 +220,8 @@ export function VisitorPresenceTracker() {
     if (!pathname) return;
     if (pathname.startsWith("/dashboard") || pathname === "/login") return;
     freezeLandingPath();
-
-    let cancelled = false;
-    let waitingForVisible = false;
-
-    const fireIfVisible = () => {
-      if (cancelled) return;
-      if (document.visibilityState === "hidden") {
-        waitingForVisible = true;
-        return;
-      }
-      waitingForVisible = false;
-      pingVisitorPresence();
-    };
-
-    const onVisibility = () => {
-      if (waitingForVisible && document.visibilityState === "visible") {
-        fireIfVisible();
-      }
-    };
-
-    const timer = window.setTimeout(fireIfVisible, PRESENCE_DWELL_MS);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
+    clientSessionId();
+    ensureDwellTracking();
   }, [pathname]);
 
   return null;
