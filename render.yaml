@@ -39,7 +39,7 @@ services:
       - key: AI_LAB_OPENAI_MAX_REQUESTS_PER_IP_PER_DAY
         value: "50"
       - key: AI_LAB_MAX_CONTENT_CHARS
-        value: "9000"
+        value: "15000"
       # Chat LLM (RAG Explorer + assistant). Groq free/developer retired
       # llama-3.3-70b-versatile on 2026-08-16; keep this on a live model ID.
       - key: LLM_PROVIDER
