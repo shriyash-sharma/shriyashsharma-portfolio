@@ -407,6 +407,9 @@ export function RagExplorer({
           "lg:pr-1 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]"
         )}
       >
+        <h2 className="mb-3 text-[20px] font-medium tracking-[-0.01em] text-[var(--color-foreground)]">
+          RAG Explorer
+        </h2>
         <form onSubmit={handleRun} className="flex flex-col gap-4">
           {questionPanel}
           {contentPanel}
