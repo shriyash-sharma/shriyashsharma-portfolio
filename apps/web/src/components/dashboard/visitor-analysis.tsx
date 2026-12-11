@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { siteConfig } from "@/lib/constants/site";
 
 type CountItem = { name: string; count: number };
 
@@ -59,6 +60,15 @@ function formatDwell(seconds?: number | null) {
   return `${s}s`;
 }
 
+function pageUrl(path?: string | null) {
+  const raw = (path || "").trim();
+  if (!raw) return siteConfig.url;
+  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
+  const origin = siteConfig.url.replace(/\/$/, "");
+  const normalized = raw.startsWith("/") ? raw : `/${raw}`;
+  return `${origin}${normalized}`;
+}
+
 function pageDwellEntries(dwells?: Record<string, number> | null) {
   if (!dwells) return [];
   return Object.entries(dwells)
@@ -67,9 +77,21 @@ function pageDwellEntries(dwells?: Record<string, number> | null) {
     .slice(0, 6);
 }
 
-function Pill({ label }: { label: string }) {
+function Pill({
+  label,
+  fullText = false,
+}: {
+  label: string;
+  fullText?: boolean;
+}) {
   return (
-    <span className="inline-flex max-w-full truncate rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-[11px] text-[var(--color-secondary)]">
+    <span
+      className={
+        fullText
+          ? "inline-flex max-w-full whitespace-normal break-all rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-[11px] text-[var(--color-secondary)]"
+          : "inline-flex max-w-full truncate rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-[11px] text-[var(--color-secondary)]"
+      }
+    >
       {label}
     </span>
   );
@@ -259,7 +281,10 @@ export function VisitorAnalysis() {
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {row.ip_address ? <Pill label={row.ip_address} /> : null}
                 {row.page_path ? (
-                  <Pill label={`Landed on: ${row.page_path}`} />
+                  <Pill
+                    fullText
+                    label={`Landed on: ${pageUrl(row.page_path)}`}
+                  />
                 ) : null}
                 {formatDwell(row.dwell_seconds) ? (
                   <Pill label={`Stayed: ${formatDwell(row.dwell_seconds)}`} />
@@ -267,7 +292,8 @@ export function VisitorAnalysis() {
                 {pageDwellEntries(row.page_dwells).map(([path, seconds]) => (
                   <Pill
                     key={`${row.id}-${path}`}
-                    label={`${path} · ${formatDwell(seconds)}`}
+                    fullText
+                    label={`${pageUrl(path)} · ${formatDwell(seconds)}`}
                   />
                 ))}
                 {row.landing_source ? (
