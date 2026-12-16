@@ -81,8 +81,10 @@ If the build log shows **“Detected Turbo”** and finishes in ~100ms with no `
 | `NEXT_PUBLIC_API_URL` | `https://portfolio-api-0pp2.onrender.com` |
 | `API_INTERNAL_URL` | same as public API URL |
 | `NEXT_PUBLIC_SITE_URL` | `https://shriyashsharma.com` |
+| `RESEND_API_KEY` | Resend API key for contact-form delivery. Server-only; never commit it. |
+| `CONTACT_FROM_EMAIL` | Optional. Defaults to `Shriyash Sharma <hello@shriyashsharma.com>`. |
 
-Defaults for these are also committed in `apps/web/vercel.json` so production works after deploy even if the Vercel dashboard env list is empty. You can override them in the dashboard; redeploy after any change.
+Defaults for these are also committed in `apps/web/vercel.json` so production works after deploy even if the Vercel dashboard env list is empty. You can override them in the dashboard; redeploy after any change. The contact form needs `RESEND_API_KEY` in the Vercel dashboard; without it `/api/contact` returns `503`.
 
 Local dev: copy `apps/web/.env.local.example` → `.env.local` (same API URLs; `NEXT_PUBLIC_SITE_URL` is usually `http://localhost:3000`).
 
@@ -101,6 +103,7 @@ After deploy:
 - [ ] `https://site.../login` → sign in with bootstrap credentials
 - [ ] CMS: create draft → publish → visible on public route
 - [ ] Media preview URLs use `NEXT_PUBLIC_API_URL` + `/media/...`
+- [ ] `/contact` form submit delivers mail to `hello@shriyashsharma.com`
 
 ## 6. Root `vercel.json`
 

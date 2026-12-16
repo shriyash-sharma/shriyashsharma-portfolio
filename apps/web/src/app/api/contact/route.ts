@@ -2,25 +2,32 @@
  * Contact form endpoint.
  *
  * Validates the submission, applies a per-IP rate limit, and silently drops
- * honeypot-filled (bot) submissions. Messages are addressed to
+ * honeypot-filled (bot) submissions. Messages are delivered through Resend to
  * `siteConfig.author.email` (hello@shriyashsharma.com).
  */
 
 import { NextResponse } from "next/server";
+import { Resend } from "resend";
 
 import { checkRateLimit, getRequestClientIp } from "@/lib/api/rate-limit";
 import { siteConfig } from "@/lib/constants/site";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const MAX_NAME = 120;
 const MAX_EMAIL = 254;
 const MAX_MESSAGE = 5000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DEFAULT_FROM_EMAIL = `${siteConfig.author.name} <${siteConfig.author.email}>`;
 
 type ContactSubmission = {
   name: string;
   email: string;
   message: string;
 };
+
+type DeliveryResult = "sent" | "unconfigured" | "failed";
 
 function parseSubmission(body: unknown): ContactSubmission | { error: string } {
   if (!body || typeof body !== "object") {
@@ -45,21 +52,65 @@ function parseSubmission(body: unknown): ContactSubmission | { error: string } {
   return { name, email, message };
 }
 
-/**
- * TODO(contact-email): no email provider is configured for this project yet.
- * Wire one up here (e.g. Resend, Postmark, or SES) using a server-only API key
- * set in Vercel → Settings → Environment Variables — never commit the key.
- * Send `submission` to `to`, with `replyTo: submission.email`, and return true
- * on success. Until then the route responds 503 and the form shows the
- * direct email address instead.
- */
+function headerSafe(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function contactFromAddress(): string {
+  return process.env.CONTACT_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+}
+
 async function deliverContactEmail(
   submission: ContactSubmission,
   to: string
-): Promise<boolean> {
-  void submission;
-  void to;
-  return false;
+): Promise<DeliveryResult> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) {
+    return "unconfigured";
+  }
+
+  const from = contactFromAddress();
+  const safeName = headerSafe(submission.name);
+  const safeEmail = headerSafe(submission.email);
+  const resend = new Resend(apiKey);
+
+  try {
+    const { error } = await resend.emails.send({
+      from,
+      to: [to],
+      replyTo: safeEmail,
+      subject: `Portfolio contact from ${safeName}`,
+      text: [
+        `Name: ${submission.name}`,
+        `Email: ${submission.email}`,
+        "",
+        submission.message,
+      ].join("\n"),
+      html: [
+        `<p><strong>Name:</strong> ${escapeHtml(submission.name)}</p>`,
+        `<p><strong>Email:</strong> ${escapeHtml(submission.email)}</p>`,
+        `<p>${escapeHtml(submission.message).replaceAll("\n", "<br />")}</p>`,
+      ].join(""),
+    });
+
+    if (error) {
+      console.error("Contact email delivery failed.");
+      return "failed";
+    }
+  } catch {
+    console.error("Contact email delivery failed.");
+    return "failed";
+  }
+
+  return "sent";
 }
 
 export async function POST(request: Request) {
@@ -92,10 +143,16 @@ export async function POST(request: Request) {
   }
 
   const delivered = await deliverContactEmail(submission, siteConfig.author.email);
-  if (!delivered) {
+  if (delivered === "unconfigured") {
     return NextResponse.json(
       { error: "email_not_configured" },
       { status: 503 }
+    );
+  }
+  if (delivered === "failed") {
+    return NextResponse.json(
+      { error: "Could not send your message. Please try again." },
+      { status: 502 }
     );
   }
 
