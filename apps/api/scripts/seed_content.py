@@ -449,7 +449,7 @@ For a deeper look at the engineering behind these challenges, read [What buildin
 In the field, the offline queue is where things break. Ordering, retries, conflicts and money records have to be core work, not something you tidy up at the end. "The fix is in" isn't the same as "it works". AI agents made the build much faster, but they didn't remove the need for clear prompts, human judgment and repeated testing.
 
 ## What's next
-I want to make it useful for more kinds of field businesses, using the modules that already exist. A billing-only mode is plann for companies that mostly want invoicing. Right now my focus is reliability, smoother onboarding, and a clean path from job to payment.
+I want to make it useful for more kinds of field businesses, using the modules that already exist. A billing-only mode is planned for companies that mostly want invoicing. Right now my focus is reliability, smoother onboarding, and a clean path from job to payment.
 """.strip(),
         "tags": ["Flutter", "FastAPI", "PostgreSQL", "Offline-first", "Agentic AI"],
         "categories": ["case-study", "product", "mobile"],
