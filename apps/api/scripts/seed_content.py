@@ -443,6 +443,8 @@ None of these were one-time fixes. We found problems, fixed them, retested, and 
 - 3 real companies use it today, with around 20 users.
 - Pricing: Starter is free. Growth is ₹99 per user per month plus GST, with a 30-day free trial.
 
+For a deeper look at the engineering behind these challenges, read [What building TeamShastra taught me about offline-first apps](/case-studies/teamshastra-offline-first-engineering-lessons).
+
 ## What I learned
 In the field, the offline queue is where things break. Ordering, retries, conflicts and money records have to be core work, not something you tidy up at the end. "The fix is in" isn't the same as "it works". AI agents made the build much faster, but they didn't remove the need for clear prompts, human judgment and repeated testing.
 
@@ -459,6 +461,118 @@ I want to make it useful for more kinds of field businesses, using the modules t
         "seo_title": "TeamShastra Case Study | Shriyash Sharma",
         "seo_description": "How I built TeamShastra, an offline-first field service app for Indian teams, using agentic AI development: features, challenges and results.",
         "published_at": "2026-11-18",
+    },
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "teamshastra-offline-first-engineering-lessons",
+        "title": "What building TeamShastra taught me about offline-first apps",
+        "description": (
+            "The engineering problems behind an offline-first field service app: sync queues, duplicate-safe retries, conflicts, money records and testing. Written as lessons you can reuse."
+        ),
+        "body": """
+## Problem
+
+[TeamShastra](https://teamshastra.com) is a field service app I built for small Indian businesses: CCTV installers, electricians, maintenance crews. The [product case study](/case-studies/teamshastra) covers what it does. This one covers what was hard to build, written so you can use the ideas in your own apps.
+
+The short version: my users work in basements, on rooftops and in places with one bar of signal. If the app needs the network to save a check-in or close a job, it fails them right when they need it. So the phone has to keep working with no signal, and the server has to stay correct when a pile of changes arrives late, out of context, and sometimes twice.
+
+That sounds simple. It wasn't.
+
+## Implementation approach
+
+### 1. Treat the phone as a queue, not a cache
+
+My first idea was "save locally, sync when online". That's not a design, it's a wish. What worked was an **outbox**: every change the user makes offline becomes an item in a queue on the device, and the queue is sent to the server later, in order.
+
+A few rules made it reliable:
+
+- **Each item goes through the same rules as a live request.** No separate "sync endpoint" with looser checks. If the server would reject it online, it rejects it offline too, and the user finds out.
+- **Every item gets its own result.** Sent, rejected (with a reason), or conflicted. A vague "sync failed" banner tells nobody what to do.
+- **One bad item must not block the rest.** Early on, a single rejected item could hold up every change behind it. Now items wait only on things they actually depend on: a payment waits for its invoice, but an unrelated check-in doesn't.
+
+If you remember one thing from this page, make it this: design the queue first, then the screens.
+
+### 2. Make retries harmless
+
+Networks drop halfway through a request all the time. The phone doesn't know if the server got it, so it sends it again. Without care, that's how you get two payments for one invoice.
+
+The fix is an old idea that's easy to skip: **the device creates the record's ID**, not the server. If the same item arrives twice, the server sees an ID it already has and treats it as the same thing, not a new one. In plain terms, sending something twice should have the same effect as sending it once. That property is called idempotency, and for anything involving money it isn't optional.
+
+### 3. Admit that conflicts happen
+
+Two people edit the same customer. A manager reassigns a job while the technician, offline, marks it done. Who wins?
+
+I decided the server should not quietly pick a winner. Each record carries a version, and if an offline change was made against an old version, the server flags it as a conflict instead of overwriting. Most conflicts are rare and harmless, but quietly losing someone's work hurts trust more than showing a small "this changed while you were offline" message.
+
+### 4. Money gets stricter rules than everything else
+
+Notes and photos can be a little messy. Money can't. In testing, two people could edit a paid invoice at the same time, and cash or bank balances slowly drifted away from the real total when paid documents were changed later.
+
+What helped:
+
+- **Lock the record while money changes**, so two edits can't interleave.
+- **Change the document and its balance in one step.** Either both happen or neither does.
+- **Treat a paid document as almost done.** Editing it is allowed, but it moves the balance in a clear, traceable way. It doesn't silently rewrite history.
+
+If your app holds money, assume every rule you skip will show up later as a number that doesn't add up.
+
+### 5. Respect people's privacy on purpose
+
+Owners wanted proof that technicians really showed up. Technicians did not want to be tracked all day. Both are fair.
+
+The design takes **one location reading at check-in and one at check-out**, with an optional office radius and selfie, and nothing in the background. It's less data than a tracker gives you, and that's the point. A smaller, clearly explained feature gets used. A creepy one gets uninstalled.
+
+### 6. Never throw away unsent work
+
+This one surprised me. Logging out used to clear local data, including check-ins and photos that hadn't been sent yet. In a shared-phone setup that happens a lot. Now the app warns you and holds unsent items until they're delivered or you choose to discard them. The rule I follow now: **data the user created is theirs until the server confirms it has it.**
+
+## What made the work hard
+
+The hard part wasn't any single bug. It was that offline bugs depend on **timing**. The same steps pass ten times and fail on the eleventh because the network dropped at a slightly different moment.
+
+So testing became a loop: run big test rounds on a staging copy, log everything, fix, ship a new build, retest. Many bugs came back partly fixed. A few came back after a review had marked them closed. I learned to treat "the fix is merged" and "it works on a real phone with bad signal" as two different statements.
+
+I also built most of the app with AI coding agents working from detailed prompts I wrote, plus AI QA agents and human testers on every build. That made me much faster. It didn't make the design decisions for me. The agents were only as good as the rules I spelled out: what order things sync in, what counts as a duplicate, what happens on conflict. When I was vague, the bugs told me.
+
+## Lessons you can reuse
+
+- **Design the sync queue before the UI.** Ordering, retries and conflicts are the core of an offline app, not polish for later.
+- **Let the client create IDs** so retries can't create duplicates.
+- **Give every queued change its own clear result** and never let one failure block unrelated work.
+- **Flag conflicts, don't hide them.** Silent overwrites break trust.
+- **Put money behind locks and single-step updates.** Balances drift quietly until someone notices.
+- **Collect less data, and say exactly what you collect.**
+- **Don't delete what the server hasn't confirmed.**
+- **"Fixed" means tested in the real conditions,** not just merged.
+
+## Why this still matters
+
+Most apps assume a good connection, and most of the time they get away with it. Field work is where that assumption breaks, but the same ideas, queues, idempotent writes, versioned records and careful money handling, show up in payments, booking systems and anything that syncs. TeamShastra was where I had to learn them properly, because my users really were in a basement with no signal.
+""".strip(),
+        "tags": ["Offline-first", "Sync", "Idempotency", "Flutter", "FastAPI"],
+        "categories": ["case-study", "product", "mobile"],
+        "extra": {
+            "read_time": "8 min",
+            "system_area": "offline sync and data integrity",
+            "challenge": (
+                "Field technicians work with weak or no signal, so the app must save work offline and the server must stay "
+                "correct when changes arrive late, out of order or more than once."
+            ),
+            "decision": (
+                "Build around an ordered outbox queue with client-created IDs, per-item results, versioned conflict "
+                "detection and stricter locking for anything that touches money."
+            ),
+            "operations": "Outbox queue · idempotent retries · conflict flags · locked money updates · check-in-only location",
+            "outcome": (
+                "A field app that keeps working without signal, doesn't double-count money on retries, and tells users "
+                "clearly when something needs their attention."
+            ),
+            "about_name": "TeamShastra",
+            "about_url": "https://teamshastra.com",
+        },
+        "seo_title": "Offline-first lessons from building TeamShastra | Shriyash Sharma",
+        "seo_description": "Engineering lessons from TeamShastra, an offline-first field service app: sync queues, idempotent retries, conflicts, money records and testing.",
+        "published_at": "2026-12-19",
     },
     {
         "type": ContentType.ARTICLE,
