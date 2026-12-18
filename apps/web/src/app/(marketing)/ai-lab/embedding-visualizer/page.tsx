@@ -5,6 +5,7 @@ import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
 import {
+  AiLabHireCta,
   EmbeddingSeoContent,
   EmbeddingVisualizer,
 } from "@/features/ai-lab";
@@ -91,6 +92,7 @@ export default function EmbeddingVisualizerPage() {
             </header>
 
             <EmbeddingVisualizer />
+            <AiLabHireCta tool="embedding-visualizer" />
           </div>
         </Section>
         <EmbeddingSeoContent />

@@ -4,7 +4,7 @@ import { ArrowLeft, Workflow } from "lucide-react";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
-import { RagExplorer, RagSeoContent } from "@/features/ai-lab";
+import { AiLabHireCta, RagExplorer, RagSeoContent } from "@/features/ai-lab";
 import { RAG_EXPLORER_FAQ } from "@/lib/ai-lab/faq";
 import { getAiLabMaxContentChars } from "@/lib/ai-lab/limits";
 import { RAG_EXPLORER_KEYWORDS } from "@/lib/ai-lab/tools";
@@ -80,6 +80,7 @@ export default function RagExplorerPage() {
             </header>
 
             <RagExplorer maxContentChars={maxContentChars} />
+            <AiLabHireCta tool="rag-explorer" />
           </div>
         </Section>
         <RagSeoContent />

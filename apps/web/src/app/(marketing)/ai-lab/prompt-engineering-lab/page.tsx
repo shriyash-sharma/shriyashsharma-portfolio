@@ -4,7 +4,7 @@ import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
-import { PromptEngineeringLab } from "@/features/ai-lab";
+import { AiLabHireCta, PromptEngineeringLab } from "@/features/ai-lab";
 import { PROMPT_LAB_KEYWORDS } from "@/lib/ai-lab/prompt-lab";
 import {
   breadcrumbJsonLd,
@@ -69,6 +69,7 @@ export default function PromptEngineeringLabPage() {
             </header>
 
             <PromptEngineeringLab />
+            <AiLabHireCta tool="prompt-engineering-lab" />
           </div>
         </Section>
       </PageShell>
