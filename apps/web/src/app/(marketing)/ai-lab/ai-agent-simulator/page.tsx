@@ -4,7 +4,7 @@ import { ArrowLeft, Bot } from "lucide-react";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
-import { AiAgentSimulator } from "@/features/ai-lab";
+import { AiAgentSimulator, AiLabHireCta } from "@/features/ai-lab";
 import { AGENT_SIMULATOR_KEYWORDS } from "@/lib/ai-lab/agent-simulator";
 import {
   breadcrumbJsonLd,
@@ -69,6 +69,7 @@ export default function AiAgentSimulatorPage() {
             </header>
 
             <AiAgentSimulator />
+            <AiLabHireCta tool="ai-agent-simulator" />
           </div>
         </Section>
       </PageShell>

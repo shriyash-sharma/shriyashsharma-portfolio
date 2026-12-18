@@ -5,6 +5,7 @@ import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
 import {
+  AiLabHireCta,
   SemanticSearchPlayground,
   SemanticSearchSeoContent,
 } from "@/features/ai-lab";
@@ -86,6 +87,7 @@ export default function SemanticSearchPlaygroundPage() {
             </header>
 
             <SemanticSearchPlayground />
+            <AiLabHireCta tool="semantic-search-playground" />
           </div>
         </Section>
         <SemanticSearchSeoContent />

@@ -5,6 +5,7 @@ import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
 import {
+  AiLabHireCta,
   ContextWindowSeoContent,
   ContextWindowVisualizer,
 } from "@/features/ai-lab";
@@ -90,6 +91,7 @@ export default function ContextWindowVisualizerPage() {
             </header>
 
             <ContextWindowVisualizer maxContentChars={maxContentChars} />
+            <AiLabHireCta tool="context-window-visualizer" />
           </div>
         </Section>
         <ContextWindowSeoContent />

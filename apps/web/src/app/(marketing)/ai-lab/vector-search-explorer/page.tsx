@@ -4,7 +4,7 @@ import { ArrowLeft, Search } from "lucide-react";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
-import { VectorSearchExplorer } from "@/features/ai-lab";
+import { AiLabHireCta, VectorSearchExplorer } from "@/features/ai-lab";
 import { VECTOR_SEARCH_KEYWORDS } from "@/lib/ai-lab/vector-search";
 import {
   breadcrumbJsonLd,
@@ -69,6 +69,7 @@ export default function VectorSearchExplorerPage() {
             </header>
 
             <VectorSearchExplorer />
+            <AiLabHireCta tool="vector-search-explorer" />
           </div>
         </Section>
       </PageShell>
