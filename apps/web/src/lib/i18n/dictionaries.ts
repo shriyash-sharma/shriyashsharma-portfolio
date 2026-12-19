@@ -43,9 +43,9 @@ type Dictionary = {
 export const dictionaries: Record<Locale, Dictionary> = {
   en: {
     meta: {
-      title: "Shriyash Sharma | AI Engineer | GenAI Full-Stack, RAG & Next.js",
+      title: "Shriyash Sharma | Claude Certified AI Engineer | RAG, AI Agents & Next.js",
       description:
-        "Shriyash Sharma is an AI Engineer and GenAI full-stack engineer with 8+ years building RAG systems, semantic search, and production Next.js platforms.",
+        "Shriyash Sharma is a Claude Certified AI Engineer (Anthropic) with 8+ years building RAG systems, AI agents and production Next.js platforms. Open to remote, full-time roles.",
     },
     nav: {
       projects: "Projects",
@@ -68,9 +68,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       currentLanguage: "Current language",
     },
     home: {
-      status: "Open to full-time AI Engineer and senior engineering roles",
-      byline: "AI Engineer · GenAI Full-Stack · React, Next.js, RAG",
-      heading: "Shriyash Sharma — AI Engineer building RAG systems and production Next.js platforms.",
+      status: "Open to full-time AI Engineer roles · Remote or Pune",
+      byline: "AI Engineer · Claude Certified · RAG, AI agents, Next.js",
+      heading: "Shriyash Sharma — AI Engineer building Claude agents, RAG systems and production Next.js platforms.",
       headingAccent: "",
       intro:
         "I hand-code production React and Next.js applications and design AI-powered systems around them: RAG pipelines, semantic search with PostgreSQL and pgvector, and AI-assisted workflows. Backend services such as FastAPI are designed and delivered through agentic AI development, with me owning the architecture, reviews, and quality gates.",
@@ -78,8 +78,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       secondaryCta: "About me",
       meta: [
         "8+ years building production software",
-        "React · Next.js · RAG · Agentic AI",
-        "Pune, India",
+        "React · Next.js · RAG · Claude agents",
+        "Pune, India · Remote (US/EU overlap)",
       ],
       contactHeading: "Open to full-time AI Engineer, GenAI Full-Stack, and senior engineering roles.",
       contactCopy:

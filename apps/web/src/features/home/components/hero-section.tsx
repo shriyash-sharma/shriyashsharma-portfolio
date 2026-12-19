@@ -13,6 +13,7 @@ import { getPathLocale, localizePath } from "@/lib/i18n/config";
 import { slideInRight, transitions } from "@/styles/motion";
 import { cn } from "@/lib/utils/cn";
 import { siteConfig } from "@/lib/constants/site";
+import { CredentialBadgeRow } from "@/components/shared/credentials";
 
 /**
  * Hero section — server component.
@@ -116,6 +117,11 @@ export function HeroSection() {
               )}>
                 {home.intro}
               </p>
+            </StaggerItem>
+
+            {/* Verified certifications — the first proof point for recruiters */}
+            <StaggerItem>
+              <CredentialBadgeRow className="mt-6 sm:mt-7" />
             </StaggerItem>
 
             {/* CTAs — stack on mobile, row on sm+ */}
