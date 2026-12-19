@@ -119,6 +119,30 @@ export const pageSeo = {
       "Put five versions of the same prompt side by side. See what a role, an example, a set layout or time to think does to the answer.",
     path: "/ai-lab/prompt-engineering-lab",
   },
+  tools: {
+    title: "Free Recruiter & HR Tools",
+    description:
+      "Free recruiter and HR tools that run in your browser: a Boolean search string builder, a resume vs job description matcher and a notice period calculator.",
+    path: "/tools",
+  },
+  toolsBooleanSearch: {
+    title: "Boolean Search String Builder",
+    description:
+      "Free Boolean search string generator for recruiters. Build LinkedIn, Google X-ray, GitHub and Naukri searches from job titles, skills and locations.",
+    path: "/tools/boolean-search-builder",
+  },
+  toolsResumeMatcher: {
+    title: "Resume vs Job Description Matcher",
+    description:
+      "Free resume keyword matcher. Paste a job description and a resume to get a match score and the missing keywords. Runs in your browser; nothing is uploaded.",
+    path: "/tools/resume-jd-matcher",
+  },
+  toolsNoticePeriod: {
+    title: "Notice Period Calculator",
+    description:
+      "Free notice period calculator. Find the last working day for a 30, 60 or 90 day notice period, count working days, and work out the notice buyout amount.",
+    path: "/tools/notice-period-calculator",
+  },
   aiLabAgentSimulator: {
     title: "AI Agent Simulator",
     description:
@@ -140,10 +164,11 @@ export function buildMetadata(overrides: MetadataOverrides = {}): Metadata {
     ? { url: overrides.image, alt: title }
     : siteConfig.ogImage;
   const path = overrides.path ?? "/";
-  // AI Lab pages each have their own generated share image (opengraph-image.tsx).
-  // Setting `images` here would override it, so leave it out for those pages.
+  // AI Lab and /tools pages each have their own generated share image
+  // (opengraph-image.tsx). Setting `images` here would override it.
   const useFileImage =
-    !overrides.image && (overrides.useFileImage ?? path.startsWith("/ai-lab"));
+    !overrides.image &&
+    (overrides.useFileImage ?? (path.startsWith("/ai-lab") || path.startsWith("/tools")));
   const canonical = overrides.canonicalUrl ?? absoluteUrl(path);
 
   const publicLocales = getPublicLocales();
