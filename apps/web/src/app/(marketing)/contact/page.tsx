@@ -37,9 +37,9 @@ export default function ContactPage() {
               Get in touch
             </h1>
             <p className="mt-4 text-[15px] leading-8 text-[var(--color-secondary)]">
-              If you are hiring for AI Engineer, GenAI full-stack, or senior engineering roles,
-              looking for technical collaboration, or just want to discuss products,
-              architecture, or AI-assisted systems, feel free to reach out.
+              If you are hiring for a full-time AI Engineer, GenAI full-stack, or senior
+              engineering role, remote or in Pune, I would like to hear from you. Happy to talk
+              about products, architecture, or AI-assisted systems too.
             </p>
             <p className="mt-6 text-[15px] leading-8 text-[var(--color-secondary)]">
               <EmailLink className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-1 text-[14px] font-medium text-[var(--color-foreground)] shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface)] hover:text-[var(--color-foreground)]" />

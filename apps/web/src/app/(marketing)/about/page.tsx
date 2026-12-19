@@ -73,8 +73,8 @@ export default function AboutPage() {
                 Location
               </p>
               <p className="mt-3 text-[15px] leading-7 text-[var(--color-secondary)]">
-                Pune, India. Open to AI Engineer, GenAI Full-Stack, and senior engineering roles,
-                and a small number of focused consulting conversations.
+                Pune, India. Open to full-time AI Engineer, GenAI Full-Stack, and senior
+                engineering roles, remote or in Pune.
               </p>
             </div>
           </div>

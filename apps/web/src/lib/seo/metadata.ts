@@ -68,7 +68,7 @@ export const pageSeo = {
   contact: {
     title: "Contact",
     description:
-      "Contact Shriyash Sharma about AI Engineer, GenAI full-stack, and senior engineering roles. Send a message, view the resume, or connect on LinkedIn.",
+      "Contact Shriyash Sharma about full-time AI Engineer, GenAI full-stack, and senior engineering roles, remote or in Pune. Send a message or view the resume.",
     path: "/contact",
   },
   assistant: {

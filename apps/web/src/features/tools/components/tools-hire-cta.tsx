@@ -22,7 +22,7 @@ export function ToolsHireCta({ tool }: ToolsHireCtaProps) {
     >
       <div className="flex flex-col gap-2">
         <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
-          Built by Shriyash, AI Engineer, open to roles and consulting
+          Built by Shriyash, AI Engineer, open to full-time roles
         </span>
         <h2
           id={`hire-${tool}`}
@@ -32,9 +32,8 @@ export function ToolsHireCta({ tool }: ToolsHireCtaProps) {
         </h2>
         <p className="max-w-2xl text-[14px] leading-relaxed text-[var(--color-secondary)]">
           I&apos;m an AI Engineer with 8+ years building production web products, RAG and
-          semantic search systems, and internal tools teams use every day. I&apos;m open to
-          full-time AI and full-stack roles, and to consulting on AI features, hiring tools and
-          workflow automation.
+          semantic search systems, and internal tools teams use every day. I&apos;m looking for
+          a full-time AI Engineer or senior full-stack role, remote or in Pune.
         </p>
       </div>
       <div className="flex flex-wrap gap-2.5">
