@@ -7,6 +7,7 @@ Shriyash Sharma builds full-stack engineering systems with a focus on applied AI
 ## Person
 - Name: Shriyash Sharma
 - Role: AI Engineer / GenAI Full-Stack Engineer
+- Availability: Open to full-time AI Engineer roles, remote or in Pune, India
 - Website: https://shriyashsharma.com
 - Location: Pune, India
 - Specializations: AI Engineering, RAG, React, Next.js, Agentic AI development, PostgreSQL, pgvector, Semantic Search, System Design, SaaS Architecture
@@ -14,6 +15,11 @@ Shriyash Sharma builds full-stack engineering systems with a focus on applied AI
 - GitHub: https://github.com/shriyash-sharma
 - LinkedIn: https://www.linkedin.com/in/shriyash-sharma-3b2b27119/
 - Email: hello@shriyashsharma.com
+
+## Certifications
+- Claude Certified Developer – Professional, Anthropic (issued Dec 2026, valid to Dec 2027). Verify: https://www.credly.com/badges/5e4e556d-6eb0-44f3-9cd0-0f6f2b984d05
+- Claude Certified Architect – Foundations, Anthropic (issued Dec 2026, valid to Dec 2027). Verify: https://www.credly.com/badges/1a119be6-0c30-47bb-8158-1a451ec54fa7
+- Google Cloud Certified Generative AI Leader (issued Apr 2026, valid to Apr 2029). Verify: https://www.credly.com/badges/5edd3aa1-196e-4af7-bfc1-38871428063e
 
 ## Projects
 - [Projects](https://shriyashsharma.com/projects): Independent products and engineering systems built with Next.js, FastAPI, PostgreSQL, pgvector, and semantic retrieval.

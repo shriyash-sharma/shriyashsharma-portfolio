@@ -56,7 +56,7 @@ export const pageSeo = {
     // Rendered verbatim (no brand suffix) to avoid "About Shriyash Sharma — Shriyash Sharma".
     absoluteTitle: "About | Shriyash Sharma, AI Engineer",
     description:
-      "Shriyash Sharma is an AI Engineer and GenAI full-stack engineer in Pune with 8+ years building React and Next.js products, RAG systems, and AI pods.",
+      "Shriyash Sharma is a Claude Certified AI Engineer (Anthropic) and Google Cloud Generative AI Leader in Pune, with 8+ years building Next.js products and RAG systems.",
     path: "/about",
   },
   speaking: {

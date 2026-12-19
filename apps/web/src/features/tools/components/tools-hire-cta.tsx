@@ -22,7 +22,7 @@ export function ToolsHireCta({ tool }: ToolsHireCtaProps) {
     >
       <div className="flex flex-col gap-2">
         <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--color-muted)]">
-          Built by Shriyash, AI Engineer, open to full-time roles
+          Built by Shriyash, Claude Certified AI Engineer, open to full-time roles
         </span>
         <h2
           id={`hire-${tool}`}
@@ -31,7 +31,7 @@ export function ToolsHireCta({ tool }: ToolsHireCtaProps) {
           Found this useful? I build tools like this for a living.
         </h2>
         <p className="max-w-2xl text-[14px] leading-relaxed text-[var(--color-secondary)]">
-          I&apos;m an AI Engineer with 8+ years building production web products, RAG and
+          I&apos;m a Claude Certified AI Engineer (Anthropic) with 8+ years building production web products, RAG and
           semantic search systems, and internal tools teams use every day. I&apos;m looking for
           a full-time AI Engineer or senior full-stack role, remote or in Pune.
         </p>

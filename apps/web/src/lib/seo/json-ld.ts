@@ -1,3 +1,4 @@
+import { credentials } from "@/lib/constants/credentials";
 import { siteConfig } from "@/lib/constants/site";
 import { localeLanguageTags, getPublicLocales } from "@/lib/i18n/config";
 import { seoConfig } from "@/lib/seo/config";
@@ -40,6 +41,18 @@ function personEntity(): JsonLd {
     sameAs: [siteConfig.links.github, siteConfig.links.linkedin, siteConfig.links.x],
     knowsAbout: [...seoConfig.knowsAbout],
     description: seoConfig.positioning,
+    seeks: { "@type": "Demand", description: seoConfig.availability },
+    hasCredential: credentials.map((item) => ({
+      "@type": "EducationalOccupationalCredential",
+      name: item.name,
+      credentialCategory: "certification",
+      competencyRequired: item.skills,
+      url: item.verifyUrl,
+      image: absoluteUrl(item.image),
+      dateCreated: item.issued,
+      expires: item.expires,
+      recognizedBy: { "@type": "Organization", name: item.issuer, url: item.issuerUrl },
+    })),
   };
 }
 

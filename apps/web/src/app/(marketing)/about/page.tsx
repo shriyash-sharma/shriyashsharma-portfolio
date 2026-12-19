@@ -7,6 +7,7 @@ import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PageShell } from "@/components/layout/page-shell";
 import { Section } from "@/components/layout/section";
 import { ResumeLink } from "@/components/shared/resume-link";
+import { CertificationsSection } from "@/components/shared/credentials";
 import { profilePageJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata, pageSeo } from "@/lib/seo/metadata";
 import { siteConfig } from "@/lib/constants/site";
@@ -101,9 +102,10 @@ export default function AboutPage() {
                   I am also spending a lot of time on practical AI integration. For me, that means
                   building grounded workflows with semantic retrieval and RAG, understanding where
                   they help, and being honest about where they still need clear product and system
-                  boundaries. I have also completed a Gen AI Leadership Certification as part of
-                  that learning, mainly to strengthen how I think about modern AI workflows and
-                  practical product adoption.
+                  boundaries. I hold Anthropic&apos;s Claude Certified Developer – Professional and
+                  Claude Certified Architect – Foundations credentials, and Google Cloud&apos;s
+                  Generative AI Leader certification, covering everything from agent design and
+                  evaluation to responsible AI adoption.
                 </p>
               </div>
             </section>
@@ -289,7 +291,11 @@ export default function AboutPage() {
             </section>
           </div>
 
-          <div className="mt-12 grid gap-8 py-4 sm:py-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="mt-12 py-4 sm:py-5">
+            <CertificationsSection />
+          </div>
+
+          <div className="mt-4 grid gap-8 py-4 sm:py-5 xl:grid-cols-[minmax(0,1fr)_320px]">
             <section className="rounded-[28px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8">
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
                 Education and professional development
@@ -301,29 +307,23 @@ export default function AboutPage() {
                 Shri Ramdeobaba College of Engineering &amp; Management, Nagpur, Maharashtra,
                 India · CGPA 9.06
               </p>
-              <div className="mt-6 border-t border-[var(--color-border)] pt-6">
-                <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--color-muted-2)]">
-                  Certification
-                </p>
-                <h3 className="mt-2 text-[18px] font-medium tracking-[-0.02em] text-[var(--color-foreground)]">
-                  Gen AI Leadership Certification
-                </h3>
-                <p className="mt-2 text-[15px] leading-8 text-[var(--color-secondary)]">
-                  Completed as part of my ongoing learning in AI-assisted systems, semantic
-                  retrieval, operational AI workflows, and practical Gen AI integration alongside
-                  frontend and full-stack engineering work.
-                </p>
-              </div>
+              <p className="mt-6 border-t border-[var(--color-border)] pt-6 text-[15px] leading-8 text-[var(--color-secondary)]">
+                Certified by Anthropic (Claude Developer – Professional, Claude Architect –
+                Foundations) and Google Cloud (Generative AI Leader).{" "}
+                <a href="#certifications" className="text-[var(--color-foreground)] underline-offset-4 hover:underline">
+                  See certifications
+                </a>
+                .
+              </p>
             </section>
 
             <section className="rounded-[28px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
-                Collaboration and contact
+                Hiring and contact
               </p>
               <p className="mt-4 text-[15px] leading-8 text-[var(--color-secondary)]">
-                If you are hiring for AI Engineer, GenAI full-stack, or senior engineering roles, or building
-                products that need practical frontend, backend, or AI-assisted systems, feel free
-                to reach out at{" "}
+                If you are hiring for a full-time AI Engineer, GenAI full-stack, or senior
+                engineering role, remote or in Pune, reach out at{" "}
                 <EmailLink className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-1 align-middle text-[14px] font-medium text-[var(--color-foreground)] shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface)] hover:text-[var(--color-foreground)]" />
                 .
               </p>

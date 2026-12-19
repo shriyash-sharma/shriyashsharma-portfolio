@@ -44,7 +44,7 @@ export function BuiltByBanner({ tool }: BuiltByBannerProps) {
             >
               Shriyash
             </Link>
-            , AI Engineer
+            , Claude Certified AI Engineer
           </p>
           <p className="inline-flex items-center gap-2 text-[13px] text-[var(--color-secondary)]">
             <span className="relative flex size-2" aria-hidden>
