@@ -11,18 +11,43 @@ import { NextResponse } from "next/server";
 import type { AdminAuthResponse } from "@/lib/api/contracts/admin";
 import { httpClient, ApiError } from "@/lib/api/http-client";
 import { dashboardAuthCookieName } from "@/lib/auth/constants";
+import {
+  backendProxyHeaders,
+  checkLoginRateLimit,
+  getRequestClientIp,
+} from "@/lib/api/rate-limit";
+
+const MAX_EMAIL = 254;
+const MAX_PASSWORD = 256;
 
 export async function POST(request: Request) {
-  const payload = (await request.json()) as {
-    email?: string;
-    password?: string;
-  };
+  let payload: { email?: unknown; password?: unknown };
+  try {
+    payload = (await request.json()) as typeof payload;
+  } catch {
+    return NextResponse.json({ detail: "Invalid request" }, { status: 400 });
+  }
+
+  const email = typeof payload.email === "string" ? payload.email : "";
+  const password = typeof payload.password === "string" ? payload.password : "";
+  if (!email || !password || email.length > MAX_EMAIL || password.length > MAX_PASSWORD) {
+    return NextResponse.json({ detail: "Invalid email or password" }, { status: 400 });
+  }
+
+  const clientIp = getRequestClientIp(request);
+  const rate = checkLoginRateLimit(clientIp, email);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { detail: "Too many sign-in attempts. Please wait and try again." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+    );
+  }
 
   try {
     const response = await httpClient.post<AdminAuthResponse>(
       "/auth/login",
-      payload,
-      { cache: "no-store" }
+      { email, password },
+      { cache: "no-store", headers: backendProxyHeaders(clientIp) }
     );
 
     const nextResponse = NextResponse.json({ user: response.user });

@@ -15,6 +15,7 @@ import { createBackendUrl } from "@/lib/api/backend-url";
 import type { AssistantRequest } from "@/lib/api/contracts/ai";
 import {
   checkAssistantRateLimit,
+  backendProxyHeaders,
   getRequestClientIp,
 } from "@/lib/api/rate-limit";
 
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Forwarded-For": clientIp,
+        ...backendProxyHeaders(clientIp),
       },
       body: JSON.stringify({
         query: payload.query,

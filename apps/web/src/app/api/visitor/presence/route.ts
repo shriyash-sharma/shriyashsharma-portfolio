@@ -4,26 +4,43 @@
  */
 
 import { createBackendUrl } from "@/lib/api/backend-url";
-import { getRequestClientIp } from "@/lib/api/rate-limit";
+import {
+  backendProxyHeaders,
+  checkPresenceRateLimit,
+  getRequestClientIp,
+} from "@/lib/api/rate-limit";
+
+/** Presence pings are tiny; anything bigger is not from our own script. */
+const MAX_BODY_BYTES = 16_384;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const clientIp = getRequestClientIp(request);
+  const rate = checkPresenceRateLimit(clientIp);
+  if (!rate.allowed) {
+    return new Response(null, {
+      status: 429,
+      headers: { "Retry-After": String(rate.retryAfterSeconds) },
+    });
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_BYTES) return new Response(null, { status: 413 });
+    body = JSON.parse(raw);
   } catch {
     return new Response(null, { status: 204 });
   }
 
-  const clientIp = getRequestClientIp(request);
   try {
     const upstream = await fetch(createBackendUrl("/visitor/presence"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Forwarded-For": clientIp,
+        ...backendProxyHeaders(clientIp),
         "User-Agent": request.headers.get("user-agent") ?? "",
       },
       body: JSON.stringify(body),

@@ -11,10 +11,14 @@ Boundaries:
     app can keep browser session mechanics same-origin.
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies.auth import CurrentAdminUser
 from app.api.dependencies.database import DbSessionDep
+from app.api.dependencies.rate_limit import (
+    enforce_login_email_rate_limit,
+    enforce_login_rate_limit,
+)
 from app.core.config import get_settings
 from app.core.security import create_admin_access_token
 from app.db.repositories.admin_user_repository import AdminUserRepository
@@ -23,11 +27,16 @@ from app.schemas.auth import AdminLoginRequest, AdminSessionResponse, AdminSessi
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=AdminSessionResponse)
+@router.post(
+    "/login",
+    response_model=AdminSessionResponse,
+    dependencies=[Depends(enforce_login_rate_limit)],
+)
 async def admin_login(
     payload: AdminLoginRequest,
     session: DbSessionDep,
 ) -> AdminSessionResponse:
+    await enforce_login_email_rate_limit(payload.email)
     repository = AdminUserRepository(session)
     await repository.ensure_bootstrap_user()
     user = await repository.authenticate(payload.email, payload.password)
