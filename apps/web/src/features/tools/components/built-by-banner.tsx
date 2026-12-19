@@ -15,7 +15,7 @@ type BuiltByBannerProps = {
 /**
  * "Built by Shriyash" strip shown above every recruiter tool. Recruiters are
  * the main audience of these pages, so this is the path from a useful free
- * tool to the person who built it and is open to work.
+ * tool to the person who built it, who is open to full-time roles.
  */
 export function BuiltByBanner({ tool }: BuiltByBannerProps) {
   const track = (target: string) =>
@@ -51,7 +51,7 @@ export function BuiltByBanner({ tool }: BuiltByBannerProps) {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
               <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
             </span>
-            Open to roles and consulting
+            Open to full-time roles
           </p>
         </div>
       </div>

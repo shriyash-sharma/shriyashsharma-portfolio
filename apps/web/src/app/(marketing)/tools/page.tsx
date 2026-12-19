@@ -26,9 +26,9 @@ const HUB_FAQ = [
       "The tools run in your browser. Resumes, job descriptions and dates you enter are not sent to any server. The Boolean builder and the notice period calculator remember your last inputs in your own browser only.",
   },
   {
-    question: "Can you build a custom tool for my hiring team?",
+    question: "Who built these tools?",
     answer:
-      "Yes. Shriyash takes on consulting work on AI features, hiring tools and workflow automation, and is open to full-time roles. Use the contact page to get in touch.",
+      "Shriyash Sharma, an AI Engineer with 8+ years building production web products and AI systems. He is open to full-time AI Engineer and senior full-stack roles, remote or in Pune. Use the contact page to get in touch.",
   },
 ];
 

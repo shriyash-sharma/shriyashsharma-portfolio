@@ -68,7 +68,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       currentLanguage: "Current language",
     },
     home: {
-      status: "Open to AI Engineer, GenAI Full-Stack, and senior engineering roles",
+      status: "Open to full-time AI Engineer and senior engineering roles",
       byline: "AI Engineer · GenAI Full-Stack · React, Next.js, RAG",
       heading: "Shriyash Sharma — AI Engineer building RAG systems and production Next.js platforms.",
       headingAccent: "",
@@ -81,7 +81,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         "React · Next.js · RAG · Agentic AI",
         "Pune, India",
       ],
-      contactHeading: "Open to AI Engineer, GenAI Full-Stack, and senior engineering roles.",
+      contactHeading: "Open to full-time AI Engineer, GenAI Full-Stack, and senior engineering roles.",
       contactCopy:
         "I am most useful where product work and engineering depth meet: frontend architecture, platform-quality UI systems, full-stack coordination, and AI-assisted product workflows that need to stay grounded in real delivery constraints.",
       contactPrimary: "Get in touch",
@@ -129,7 +129,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
       contactHeading: "Abierto a la oportunidad adecuada",
       contactCopy:
-        "Busco roles senior de ingeniería, consultoría de arquitectura o trabajo por contrato. Si estás construyendo algo técnicamente ambicioso, hablemos.",
+        "Busco un puesto a tiempo completo como AI Engineer o ingeniero senior, en remoto o en Pune. Si estás construyendo algo técnicamente ambicioso, hablemos.",
       contactPrimary: "Contactar",
     },
   },
@@ -175,7 +175,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
       contactHeading: "منفتح على الفرصة المناسبة",
       contactCopy:
-        "أبحث عن أدوار هندسية أولى، أو استشارات معمارية، أو عمل تعاقدي. إذا كنت تبني منتجاً طموحاً تقنياً، فلنتحدث.",
+        "أبحث عن وظيفة بدوام كامل كمهندس ذكاء اصطناعي أو مهندس أول، عن بُعد أو في بونه. إذا كنت تبني منتجاً طموحاً تقنياً، فلنتحدث.",
       contactPrimary: "تواصل معي",
     },
   },
@@ -221,7 +221,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
       contactHeading: "सही अवसर के लिए उपलब्ध",
       contactCopy:
-        "Senior engineering roles, architecture consulting, या contract work के लिए खुला हूँ। अगर आप technically ambitious product बना रहे हैं, बात करते हैं।",
+        "Full-time AI Engineer या senior engineering roles के लिए खुला हूँ, remote या Pune में। अगर आप technically ambitious product बना रहे हैं, बात करते हैं।",
       contactPrimary: "संपर्क करें",
     },
   },
@@ -267,7 +267,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
       contactHeading: "Aberto à oportunidade certa",
       contactCopy:
-        "Busco posições sênior de engenharia, consultoria de arquitetura ou trabalho contratado. Se você está construindo algo tecnicamente ambicioso, vamos conversar.",
+        "Busco uma posição em tempo integral como AI Engineer ou engenheiro sênior, remota ou em Pune. Se você está construindo algo tecnicamente ambicioso, vamos conversar.",
       contactPrimary: "Entrar em contato",
     },
   },
@@ -313,7 +313,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
       contactHeading: "Offen für die passende Gelegenheit",
       contactCopy:
-        "Ich suche Senior-Engineering-Rollen, Architekturberatung oder Projektarbeit. Wenn du etwas technisch Anspruchsvolles baust, lass uns sprechen.",
+        "Ich suche eine Vollzeitstelle als AI Engineer oder Senior Engineer, remote oder in Pune. Wenn du etwas technisch Anspruchsvolles baust, lass uns sprechen.",
       contactPrimary: "Kontakt aufnehmen",
     },
   },
@@ -359,7 +359,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
       contactHeading: "Ouvert à la bonne opportunité",
       contactCopy:
-        "Je recherche des rôles senior en ingénierie, du conseil en architecture ou des missions. Si vous construisez quelque chose de techniquement ambitieux, parlons-en.",
+        "Je recherche un poste à temps plein d’AI Engineer ou d’ingénieur senior, en remote ou à Pune. Si vous construisez quelque chose de techniquement ambitieux, parlons-en.",
       contactPrimary: "Me contacter",
     },
   },
