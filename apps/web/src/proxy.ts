@@ -23,6 +23,7 @@ import {
   stripLocaleFromPath,
 } from "@/lib/i18n/config";
 import { getPreferredLocale, localeCookieName } from "@/lib/i18n/routing";
+import { checkGlobalApiRateLimit, getRequestClientIp } from "@/lib/api/rate-limit";
 
 const localeCookieOptions = {
   path: "/",
@@ -37,9 +38,20 @@ const PUBLIC_FILE = /\.(.*)$/;
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Blanket per-IP ceiling for every API route, on top of each route's own limit.
+  if (pathname.startsWith("/api")) {
+    const rate = checkGlobalApiRateLimit(getRequestClientIp(request));
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please slow down." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+    return NextResponse.next();
+  }
+
   if (
     pathname.startsWith("/_next") ||
-    pathname.startsWith("/api") ||
     pathname === "/favicon.ico" ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||

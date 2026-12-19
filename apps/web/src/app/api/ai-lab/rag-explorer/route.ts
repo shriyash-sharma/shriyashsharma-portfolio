@@ -9,6 +9,7 @@
 import { createBackendUrl } from "@/lib/api/backend-url";
 import {
   checkAiLabRateLimit,
+  backendProxyHeaders,
   getRequestClientIp,
 } from "@/lib/api/rate-limit";
 import type { RagExplorerRequest } from "@/lib/api/contracts/ai-lab";
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Forwarded-For": clientIp,
+        ...backendProxyHeaders(clientIp),
       },
       body: JSON.stringify({
         content,

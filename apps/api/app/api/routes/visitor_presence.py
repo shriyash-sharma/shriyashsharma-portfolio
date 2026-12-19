@@ -1,9 +1,9 @@
 """Public visitor presence ping for the marketing site."""
 
-from fastapi import APIRouter, BackgroundTasks, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 
 from app.api.dependencies.database import DbSessionDep
-from app.api.dependencies.rate_limit import get_client_ip
+from app.api.dependencies.rate_limit import enforce_presence_rate_limit, get_client_ip
 from app.schemas.website_visitor import RecordVisitorPresenceRequest
 from app.services.visitor_bots import is_bot_presence
 from app.services.website_visitor_presence import (
@@ -14,7 +14,11 @@ from app.services.website_visitor_presence import (
 router = APIRouter(prefix="/visitor", tags=["visitor-presence"])
 
 
-@router.post("/presence", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/presence",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(enforce_presence_rate_limit)],
+)
 async def record_visitor_presence(
     request: Request,
     payload: RecordVisitorPresenceRequest,

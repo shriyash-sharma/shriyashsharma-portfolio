@@ -92,6 +92,18 @@ class Settings(BaseSettings):
     # Set to 0 to disable. Disabled automatically when app_env is "test".
     assistant_rate_limit_per_minute: int = 10
 
+    # Other public endpoints. 0 disables a limit; all are off when app_env is "test".
+    login_rate_limit_per_ip: int = 5  # per 15 minutes
+    login_rate_limit_per_email: int = 20  # per hour
+    search_rate_limit_per_minute: int = 30
+    presence_rate_limit_per_minute: int = 60
+
+    # Shared secret the Next.js server sends with X-Internal-Proxy-Secret.
+    # When set, the API trusts the visitor IP in X-Forwarded-For only on
+    # requests carrying it; everything else is limited by the address the
+    # hosting proxy saw, so spoofed headers cannot dodge the limits.
+    internal_proxy_secret: str = ""
+
     # --- Keep-alive pinger ---------------------------------------------------
     # Background loop that GETs a comma-separated list of health URLs on an
     # interval. This service is already woken on a schedule by the GitHub
