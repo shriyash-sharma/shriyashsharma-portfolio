@@ -574,6 +574,1121 @@ Most apps assume a good connection, and most of the time they get away with it. 
         "seo_description": "Engineering lessons from TeamShastra, an offline-first field service app: sync queues, idempotent retries, conflicts, money records and testing.",
         "published_at": "2026-12-19",
     },
+    # ── GenAI work: projects (AI parts only, product names left out) ──────────
+    {
+        "type": ContentType.PROJECT,
+        "slug": "multilingual-rag-support-assistant",
+        "title": "Multilingual RAG support assistant",
+        "description": (
+            "A retrieval-grounded support bot for a field service SaaS that answers in English, Hindi and Hinglish, admits when it doesn't know, and hands off to a human with a callback instead of guessing."
+        ),
+        "body": """
+## Overview
+
+This is the support assistant inside a field service product used by small businesses in India. Customers and website visitors type questions in the in-app chat, often in Hinglish, sometimes in Devanagari, and almost always with typos. The bot answers from the product's own help docs, and when it can't, it says so and flags a callback for the support team.
+
+## What it includes
+
+- a curated knowledge base built only from customer-facing help docs, chunked by heading and stored as vectors in PostgreSQL with pgvector
+- a translate-and-detect step that turns the customer's message, plus a few recent turns, into one standalone English query
+- top-k retrieval with a similarity floor and a relative-gap filter so weak matches don't sneak in
+- an LLM rewrite step that turns the matched chunks into a short, warm reply in the customer's own language, without adding facts
+- cheap rule-based guards (greetings, test pings, "call me on this number", "I want a human") that run before any model call
+- a "did this help?" loop that closes the chat on yes and raises a callback on no
+- a gap report listing every question the bot had to escalate, so the docs can be fixed where they fall short
+
+## Why it matters
+
+Most support bots fail in one of two ways: they make things up, or they hide the human behind ten menus. This one was built around the opposite rule: answer only from the docs, and when the docs don't cover it, get a real person involved quickly.
+
+## Key decisions
+
+- grounding beats fluency: if the rewrite fails, the bot posts the best-matching chunk as-is
+- deterministic rules for anything that must never be wrong (escalation, callbacks, fixed product facts)
+- a primary chat model with a second provider as fallback, but no fallback for embeddings, because vectors from different models can't be compared
+- re-ingestion on every deploy, skipping unchanged chunks, so a doc edit reaches the bot without manual steps
+
+## Current tradeoffs
+
+- dense retrieval only; short or slangy questions still miss sometimes
+- the quality checks are heuristic substring tests, not a full evaluation suite
+- language detection leans on a mix of model output and simple script checks
+""".strip(),
+        "tags": ["RAG", "pgvector", "Multilingual", "LLM", "Customer Support"],
+        "categories": ["project", "ai", "product"],
+        "extra": {
+            "stack": "FastAPI, PostgreSQL, pgvector, hosted embeddings, OpenAI-compatible chat models",
+            "system_detail": "Translate → embed → retrieve → grounded rewrite → feedback loop → human handoff",
+            "key_decision": (
+                "Answer only from curated help docs, run cheap rules before any model call, and treat "
+                "\"I don't know, here's a human\" as a correct answer rather than a failure."
+            ),
+            "architecture_summary": "FastAPI · pgvector · LLM rewrite with provider fallback · rule-based guards",
+            "card_label": "Applied GenAI",
+            "home_visual": "retrieval-pipeline",
+            "visual_label": "Retrieval pipeline showing a customer question flowing through translation, vector search and a grounded reply.",
+            "featured": False,
+            "caseStudy": "/case-studies/building-a-multilingual-rag-support-bot",
+        },
+        "seo_title": "Multilingual RAG support assistant with human handoff",
+        "seo_description": "A grounded RAG support bot that answers in English, Hindi and Hinglish, escalates to humans when unsure, and learns from its own gaps.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.PROJECT,
+        "slug": "interactive-rag-learning-lab",
+        "title": "Interactive RAG learning lab",
+        "description": (
+            "Hands-on browser tools that show how RAG actually works: chunking, embeddings, similarity scores, retrieval and context windows, powered by an open-source embedding model with an honest fallback."
+        ),
+        "body": """
+## Overview
+
+A set of small, interactive tools for people learning retrieval-augmented generation. You paste text or ask a question and watch each step happen: how text gets chunked, what the similarity scores look like, which chunks win and why, and how much of a context window they use.
+
+## What it includes
+
+- a RAG explorer that runs a real retrieval pipeline and shows every intermediate step
+- a semantic search playground comparing keyword search with vector search on the same data
+- an embedding visualizer and a context window visualizer
+- short explainers on chunking, embeddings, cosine similarity and how many chunks to retrieve
+- an open-source embedding model loaded lazily on first use, with a dependency-free fallback when it isn't available
+
+## Why it matters
+
+Most RAG tutorials stop at a diagram. Seeing the scores change when you rephrase a question teaches more than any slide, and it shows people why their own RAG answers go wrong.
+
+## Key decisions
+
+- open-source embeddings for the teaching surface, so nothing depends on a paid API key
+- lazy model loading so the rest of the site pays nothing for it
+- a clearly labelled fallback instead of a crash, because a teaching tool should never just break
+- simple, cheap intent routing for "list" questions that vector search is bad at
+
+## Current tradeoffs
+
+- the heavy model makes cold starts slow on small hosting
+- the fallback embedding is lexical, so it shows the mechanics but not true semantic similarity
+""".strip(),
+        "tags": ["RAG", "Embeddings", "Semantic Search", "Open Source", "AI Education"],
+        "categories": ["project", "ai", "education"],
+        "extra": {
+            "stack": "Next.js, FastAPI, sentence-transformers, pgvector",
+            "system_detail": "Interactive chunking, embedding, retrieval and context-window tools with step-by-step output",
+            "key_decision": (
+                "Use an open-source embedding model loaded only when needed, and fall back to a labelled "
+                "lexical embedding instead of failing when the model isn't available."
+            ),
+            "architecture_summary": "Next.js tools · FastAPI · local open-source embeddings · honest fallback",
+            "card_label": "AI Education",
+            "home_visual": "retrieval-pipeline",
+            "visual_label": "Diagram of text being chunked, embedded and ranked by similarity in an interactive tool.",
+            "featured": False,
+            "caseStudy": "/case-studies/teaching-rag-with-open-source-embeddings",
+        },
+        "seo_title": "Interactive RAG learning lab: chunking, embeddings and retrieval",
+        "seo_description": "Browser tools that show how RAG works step by step, using open-source embeddings with a safe fallback.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.PROJECT,
+        "slug": "multi-agent-build-and-qa-pipeline",
+        "title": "Multi-agent build and QA pipeline",
+        "description": (
+            "How a solo developer shipped a production mobile and web product by orchestrating AI coding agents, parallel AI QA agents, a separate reviewer model and human testers, with clear lanes, gates and handoffs."
+        ),
+        "body": """
+## Overview
+
+This isn't a library. It's the working system I used to build and ship products with AI agents: who does what, in what order, and how work moves from a bug report to a verified fix without anyone touching production.
+
+## What it includes
+
+- a prompt queue where each task is a self-contained brief with a status and a dependency gate
+- AI coding agents that pick up one task at a time, work on a branch-safe copy of the repo and report back
+- two AI QA agents testing in parallel on staging, each owning a separate set of features
+- QA agents that write standalone fix prompts, so a coding agent never needs the original bug sheet
+- a separate reviewer model that marks a task "Done" only after checking it, different from the agent that marked it "Deployed"
+- short progress pings after each phase, so the human in charge isn't reading logs all day
+- human testers on every release build
+
+## Why it matters
+
+Agents are fast but they drift, overlap and declare victory early. The value here is in the structure around them, not in any single model.
+
+## Key decisions
+
+- split QA work by feature ownership so two agents never log the same bug twice
+- separate "deployed" from "done", and let a different reviewer decide "done"
+- every fix prompt must stand on its own, with a regression test named
+- staging only for agents, production stays human-controlled
+
+## Current tradeoffs
+
+- writing good briefs takes real time, often more than the code
+- fixes still come back "partly fixed" and need another loop
+- coordination happens in docs and sheets, not a dedicated tool
+""".strip(),
+        "tags": ["Multi-Agent", "Agentic AI", "AI Coding Agents", "QA Automation", "Orchestration"],
+        "categories": ["project", "ai", "delivery"],
+        "extra": {
+            "stack": "AI coding agents, AI QA agents, reviewer model, staging environments, prompt queue",
+            "system_detail": "Prompt queue → coding agent → staging deploy → parallel QA agents → fix prompts → independent review",
+            "key_decision": (
+                "Give every agent one lane, one written brief and one exit criterion, and never let the agent "
+                "that did the work be the one that says it's done."
+            ),
+            "architecture_summary": "Prompt queue · dependency gates · parallel QA lanes · independent review",
+            "card_label": "Agentic Delivery",
+            "home_visual": "rendering-pipeline",
+            "visual_label": "Workflow diagram of tasks moving between coding agents, QA agents and a reviewer.",
+            "featured": False,
+            "caseStudy": "/case-studies/orchestrating-ai-coding-and-qa-agents",
+        },
+        "seo_title": "Multi-agent build and QA pipeline for shipping real products",
+        "seo_description": "How AI coding agents, parallel QA agents and an independent reviewer were orchestrated to ship a production app safely.",
+        "published_at": "2026-12-19",
+    },
+    # ── GenAI work: case studies ──────────────────────────────────────────────
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "building-a-multilingual-rag-support-bot",
+        "title": "Building a multilingual RAG support bot that knows when to hand off",
+        "description": (
+            "Lessons from a RAG support bot for Indian small businesses: Hinglish queries, follow-up questions, weak matches, hallucination guards, provider outages and when to escalate to a human."
+        ),
+        "body": """
+## Problem
+
+The product's customers are small business owners and their staff. When they're stuck, they open the chat and type things like *"invoice me GST kaise lagaye"* or *"what about the second one?"*. Before the bot, every one of those went to a person, usually me.
+
+I wanted a bot that could handle the common questions, but I had a hard rule: it must never invent a feature, a price or a step. A wrong answer in a billing app costs more than no answer.
+
+## Implementation approach
+
+### Clean the knowledge base before you touch a model
+
+The first decision wasn't about prompts. It was about **what the bot is allowed to read**. I used an explicit list of customer-facing help docs and a Q&A file, one heading per question. Internal engineering notes, QA docs and legal text were left out on purpose. A support bot that can read your internal docs will eventually quote them to a customer.
+
+Docs are split by heading, with a little overlap, and each chunk is hashed. Re-ingestion runs on every deploy but only re-embeds chunks that actually changed, so it's cheap and safe to repeat.
+
+### Turn messy input into one clear question
+
+Embedding *"aur doosra wala?"* finds nothing. So before retrieval, one model call does three jobs at once:
+
+- translate the message to English
+- fix the obvious typos
+- use the last few turns of the chat to rewrite a follow-up into a standalone question
+
+The bot then replies in the language of the **current** message, not the language the conversation started in. A cheap script check corrects the model when it gets this wrong, for example replying in Devanagari to someone typing in Latin script.
+
+### Retrieve a few chunks, not one, and not too many
+
+Some questions span two topics, like importing data and then exporting a tax report. Returning only the top chunk misses half the answer. Returning the top five drags in noise. What worked: pull a small candidate pool, drop anything under a similarity floor, and keep extra chunks **only if they score close to the best one**. If nothing clears the floor, that's a signal, not an error.
+
+### Rewrite, but never add
+
+The matched chunks go to a chat model with strict instructions: answer the question using only this material, keep it short and friendly, and use the customer's language. Two safety nets sit behind it:
+
+- if the model call fails on both providers, the bot posts the best chunk itself, lightly cleaned up. Less polished, still correct.
+- if the reply looks like the model got confused (for example answering "you haven't asked a question"), it's thrown away and the chunk is used instead.
+
+### Let rules handle what must never go wrong
+
+Some things are too important to leave to a model:
+
+- a plain greeting gets an instant canned reply with no API calls
+- "call me on 98xxxxxxxx" is acknowledged and flags a callback, instead of going through retrieval where it matches nothing
+- "I want to talk to a person" escalates right away
+- a few fixed product facts that the model kept getting wrong are answered from a fixed reply
+
+### Close the loop
+
+After a real answer, the bot asks "did this help?". Yes closes the chat. No flags a callback and tells staff what the bot said, so they don't start from zero. Every escalation also lands in a gap report, which became my to-do list for the help docs.
+
+## Pros and cons
+
+**What worked well**
+
+- answers stay grounded because the bot can only see curated docs
+- rules in front of the model cut cost and remove whole classes of bad answers
+- the fallback chain means a provider outage gives worse wording, not wrong facts or silence
+- the gap report turns failures into doc improvements
+
+**What it costs**
+
+- more moving parts than "send the question to a chatbot"
+- rules need care; a word list for "yes" and "no" in three languages is never finished
+- dense retrieval still struggles with very short questions
+- switching embedding models means a schema change and a full re-ingest
+
+## What made the work hard
+
+**Follow-ups.** People don't repeat context. Without the history-aware rewrite, many follow-ups retrieved nothing at all.
+
+**Language drift.** The model, seeing an English history, would sometimes answer a Hindi message in English, or the other way round. The fix was to decide the reply language from the current message and let a small rule override the model.
+
+**Over-escalation.** Early on, any unmatched message escalated, so "ok thanks" created a callback. Now unmatched messages are routed three ways: casual reply, one clarifying question, or a real escalation. Only escalation flags a callback.
+
+**Testing something that rephrases everything.** Exact-match tests don't work when every answer is worded differently. I built a golden set of real-style questions (Hinglish, typos, Devanagari, clean English) and checked for facts that must survive the rewrite and phrases that must never appear.
+
+## How to handle these scenarios
+
+- **The user asks something your docs don't cover.** Don't let the model improvise. Ask one clarifying question if it's vague, otherwise hand off to a human and log the question.
+- **The user writes in a mix of languages.** Translate to one language for retrieval, but answer in theirs, decided from the latest message.
+- **A follow-up like "and the other one?"** Rewrite it into a standalone question with recent history before embedding.
+- **Your LLM provider is down.** Fall back to a second provider for chat, and to the raw retrieved text if both fail. Never fall back to a different embedding model.
+- **The bot keeps getting one fact wrong.** Stop fighting the prompt. Make it a fixed answer.
+- **Customers say the answer didn't help.** Treat it as data. Show staff what the bot said and fix the doc behind it.
+
+## Why this still matters
+
+The model was the easy part. The work was in deciding what the bot may read, what it must never say, and when it should step aside. That applies to any RAG system that talks to real customers.
+""".strip(),
+        "tags": ["RAG", "Multilingual", "pgvector", "LLM Guardrails", "Customer Support AI"],
+        "categories": ["case-study", "ai", "product"],
+        "extra": {
+            "read_time": "9 min",
+            "system_area": "RAG support assistant",
+            "challenge": (
+                "Customers ask in Hinglish, Hindi and English with typos and vague follow-ups, and a wrong answer in a "
+                "billing product costs more than no answer."
+            ),
+            "decision": (
+                "Curate what the bot can read, rewrite questions with chat history before retrieval, keep only close "
+                "matches, put deterministic rules in front of the model and hand off to humans when unsure."
+            ),
+            "operations": "History-aware query rewrite · thresholded retrieval · grounded rewrite · provider fallback · gap report",
+            "outcome": (
+                "A bot that answers common questions in the customer's language, stays inside the docs, and turns every "
+                "miss into a callback and a doc fix."
+            ),
+        },
+        "seo_title": "Building a multilingual RAG support bot that knows when to hand off",
+        "seo_description": "Practical lessons on RAG for customer support: Hinglish queries, follow-ups, retrieval thresholds, hallucination guards, fallbacks and human escalation.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "teaching-rag-with-open-source-embeddings",
+        "title": "Teaching RAG with open-source embeddings and honest fallbacks",
+        "description": (
+            "What I learned building interactive RAG tools: running an open-source embedding model on small hosting, failing gracefully, and handling questions that vector search is bad at."
+        ),
+        "body": """
+## Problem
+
+I kept explaining RAG to people with diagrams, and I kept seeing the same blank look. Words like "embedding" and "cosine similarity" don't mean much until you watch them change. So I built tools where you can type a question and see every step: the chunks, the scores, the winners and what ends up in the prompt.
+
+That raised a practical question. If the tools call a paid embedding API, every curious visitor costs money and a leaked key could cost a lot more. I wanted the teaching tools to run on an open-source model instead.
+
+## Implementation approach
+
+### Open-source model, loaded only when needed
+
+The tools use an open-source embedding model that runs on the server. It's large, over a gigabyte, and slow to load. Loading it at startup would make every deploy and every cold start slower, even for people who never open the tools. So it loads **on first use** and stays in memory after that.
+
+One detail that's easy to miss: this model family works better when queries get a short instruction prefix and documents don't. Leave it out and retrieval quality quietly drops.
+
+### Fail honestly, not loudly
+
+Small hosting plans don't always have room for the model. Instead of an error page, the tools fall back to a simple, dependency-free embedding based on word overlap, at the same vector size. The scores still move in sensible ways when you change words, so the mechanics are still visible. The UI says clearly that it's running in fallback mode. A teaching tool that lies about how it got its answer is worse than one that's down.
+
+### Don't ask vector search to count
+
+The site also has an assistant that answers questions about my work. Vector search is great for "how does X work?" and bad at "list all your projects". The nearest chunks to "list your projects" are whatever paragraphs happen to mention the word "projects". So a small rule-based router spots list-style questions and reads the list straight from the database. It costs nothing, runs instantly and is easy to test.
+
+### Stop one long document from taking over
+
+Early on, the assistant kept answering from one long architecture note, because many of its chunks scored well. The fix was to fetch a bigger candidate pool and cap how many chunks can come from one document. Variety in the context made answers noticeably better.
+
+### Give each chunk its heading
+
+Short chunks lose meaning without the heading above them. Embedding the document title and section heading together with the paragraph, while still showing only the paragraph, improved retrieval more than any prompt change I tried.
+
+## Pros and cons
+
+**Pros**
+
+- no per-request API cost and no API key to protect for the teaching tools
+- visitors can see exactly why a chunk was chosen
+- the fallback keeps the tools usable on any hosting
+- rule-based routing makes list questions fast and exact
+
+**Cons**
+
+- slow cold starts the first time the model loads
+- the fallback embedding shows the mechanics but isn't truly semantic
+- two embedding setups (open-source for teaching, hosted for the assistant) means two things to maintain
+- rules for intent routing need updating as content types grow
+
+## What made the work hard
+
+The hardest part was being honest in the UI. It's tempting to hide the fallback and show nice-looking numbers. But the point of the tools is understanding, so the interface has to say which path produced the vectors.
+
+Memory was the other constant fight. A large model plus a web server on a small instance leaves little headroom, so lazy loading wasn't an optimisation, it was the only way it fit.
+
+## How to handle these scenarios
+
+- **You want RAG without paying per query.** Use an open-source embedding model, but load it lazily and check its query/document prefix rules.
+- **Your host can't fit the model.** Ship a labelled fallback instead of a hard failure, and keep the vector size the same so the rest of the pipeline doesn't care.
+- **Users ask "list all X".** Detect it with simple rules and answer from the database, not from vector search.
+- **One document dominates every answer.** Over-fetch candidates and cap chunks per document.
+- **Short chunks retrieve badly.** Embed them with their title and heading path.
+
+## Why this still matters
+
+Good RAG is mostly about the inputs and the plumbing: what you embed, how you pick chunks and what you do when something isn't available. Building tools that show those steps made me better at debugging real RAG systems, and it gives learners something to poke at instead of something to memorise.
+""".strip(),
+        "tags": ["RAG", "Open-Source Embeddings", "Semantic Search", "Intent Routing", "AI Education"],
+        "categories": ["case-study", "ai", "education"],
+        "extra": {
+            "read_time": "7 min",
+            "system_area": "RAG teaching tools and assistant retrieval",
+            "challenge": (
+                "Teach RAG with real, inspectable retrieval without paying per query, while running a large open-source "
+                "model on small hosting and handling questions vector search answers badly."
+            ),
+            "decision": (
+                "Load an open-source embedding model lazily, fall back to a clearly labelled lexical embedding, route "
+                "list-style questions to the database and cap chunks per document."
+            ),
+            "operations": "Lazy model loading · labelled fallback · rule-based intent routing · per-document caps · heading-aware embeddings",
+            "outcome": (
+                "Interactive tools that show every step of retrieval, stay usable on any hosting and give more varied, "
+                "accurate answers."
+            ),
+        },
+        "seo_title": "Teaching RAG with open-source embeddings and honest fallbacks",
+        "seo_description": "Lessons from building interactive RAG tools: open-source embeddings, lazy loading, graceful fallbacks, intent routing and better chunk retrieval.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "orchestrating-ai-coding-and-qa-agents",
+        "title": "Orchestrating AI coding and QA agents on a real product",
+        "description": (
+            "How I coordinated AI coding agents, parallel AI QA agents, an independent reviewer and human testers to ship a production app, and what goes wrong when agents work without structure."
+        ),
+        "body": """
+## Problem
+
+I was building a full mobile and web product mostly alone, outside my day job. AI coding agents made it possible to move fast, but speed wasn't the problem for long. The problems were coordination problems:
+
+- two agents fixing the same thing in different ways
+- an agent saying "fixed" when it was only partly fixed
+- QA findings that only made sense to whoever wrote them
+- me spending more time reading agent logs than deciding anything
+
+It looked a lot like managing a team, so I started treating it like one.
+
+## Implementation approach
+
+### One brief per task, written to stand alone
+
+Every task is a written brief that a fresh agent can pick up with no other context: what to change, why, how to test it and what "done" looks like. If a brief needs me to explain it in chat, it isn't finished. This is the single biggest lever. Vague briefs produce confident, wrong code.
+
+### A queue with gates
+
+Tasks sit in a shared queue with a status and a **dependency gate** like "needs task 7 done". An agent only picks up work whose gate is open. That stopped agents building on top of changes that hadn't landed yet.
+
+### Deployed is not done
+
+An agent can mark its own task "Deployed". Only a **separate reviewer model** can mark it "Done", after checking the result. The agent that wrote the code is the worst judge of whether it works. Splitting those two words removed a whole category of false "it's fixed" reports.
+
+### Parallel QA with clear lanes
+
+Two AI QA agents test each release at the same time on staging. Each owns a list of features, for example one takes money and reports, the other takes jobs, sync and security. They don't test or log outside their lane. Before starting, each sends **all** its questions in one message, then works without interrupting.
+
+QA agents don't touch code. They reproduce, document and write a **standalone fix prompt** for each batch of bugs: steps, expected vs actual, likely files, and the regression test to add. A coding agent can then fix bugs without ever seeing the bug sheet.
+
+### Hard safety rails
+
+- agents work on staging only; production is off limits to them
+- no secrets in briefs, ever; test accounts are placeholders filled in locally
+- one commit per bug, so a bad fix can be reverted alone
+- human testers check every release build, because agents miss things people notice in seconds
+
+### Short updates, not dashboards
+
+After each phase, the agent sends a one-line progress message. I read updates instead of transcripts and only step in when something is blocked.
+
+## Pros and cons
+
+**Pros**
+
+- far more output than I could produce alone
+- parallel QA covers a release much faster than one tester could
+- standalone briefs make agents interchangeable
+- independent review catches "fixed" claims that aren't
+
+**Cons**
+
+- writing good briefs is real work, often slower than writing the code would be
+- agents still overlap, drift from the brief or fix the symptom instead of the cause
+- many bugs come back partly fixed and need a second or third loop
+- coordination lives in documents and sheets, which gets messy at scale
+
+## What made the work hard
+
+**Agents are optimistic.** They report success readily. The fix wasn't a better prompt, it was a different agent checking the work.
+
+**Context doesn't travel.** A finding that makes perfect sense in one agent's session is useless to the next. Every handoff has to be written down in full.
+
+**Volume.** A single QA round could produce dozens of bugs. Without priorities and one-commit-per-bug, the fix phase turned into a tangle.
+
+**Knowing when to stop.** "All bugs closed" never happened. Shipping meant deciding that what remained was acceptable, then continuing to fix after launch.
+
+## How to handle these scenarios
+
+- **Two agents keep doing the same work.** Give each a written lane and make overlap a rule violation.
+- **An agent says it's fixed but it isn't.** Separate "deployed" from "done" and let a different agent or person decide "done".
+- **Fixes break other things.** Ask for one commit per bug and a named regression test in every brief.
+- **QA reports are hard to act on.** Have QA write the fix prompt itself, complete enough that the fixer needs nothing else.
+- **You're drowning in agent output.** Ask for one-line updates per phase and only read the full log when something is blocked.
+- **You're worried about production.** Keep agents on staging with placeholder credentials, and keep production deploys human.
+
+## Why this still matters
+
+Multi-agent work is mostly management, not magic. Clear briefs, lanes, gates and independent checks matter more than which model you use. The same habits that make human teams work make agent teams work, and skipping them hurts much faster when the "team" can produce dozens of commits a week.
+""".strip(),
+        "tags": ["Multi-Agent Orchestration", "Agentic AI", "AI QA", "AI Coding Agents", "Software Delivery"],
+        "categories": ["case-study", "ai", "delivery"],
+        "extra": {
+            "read_time": "8 min",
+            "system_area": "agentic build and QA workflow",
+            "challenge": (
+                "AI coding and QA agents moved fast but overlapped, over-reported success and produced findings that "
+                "didn't carry between sessions."
+            ),
+            "decision": (
+                "Run every task from a standalone brief in a gated queue, split QA into feature lanes, have QA write the "
+                "fix prompts and let an independent reviewer decide when work is done."
+            ),
+            "operations": "Standalone briefs · dependency gates · parallel QA lanes · independent review · staging-only agents",
+            "outcome": (
+                "A repeatable way to ship a production app with AI agents, with fewer false fixes and far less time "
+                "spent reading logs."
+            ),
+        },
+        "seo_title": "Orchestrating AI coding and QA agents on a real product",
+        "seo_description": "Practical multi-agent orchestration: standalone briefs, gated queues, parallel AI QA agents, independent review and staging-only safety rails.",
+        "published_at": "2026-12-19",
+    },
+    # ── GenAI work from team projects: concepts only, no client details ───────
+    {
+        "type": ContentType.PROJECT,
+        "slug": "isolated-rag-for-confidential-documents",
+        "title": "Isolated RAG for confidential document drafting",
+        "description": (
+            "A retrieval-augmented drafting system where every deal has its own sealed knowledge base, every claim must cite a source, and the system refuses to write anything it can't ground."
+        ),
+        "body": """
+## Overview
+
+A document workflow for advisory teams who draft reports from large sets of confidential files. I worked on it as part of a delivery team. The GenAI part retrieves the right passages for a draft, re-ranks them, generates text, and then checks that every statement is backed by a real source before anything is saved.
+
+## What it includes
+
+- one physically separate vector collection per deal, plus a second software check that a query never crosses deals
+- a retrieve, re-rank, generate pipeline, with a cross-encoder re-ranker as its own explicit step
+- different retrieval strategies depending on the type of document being drafted
+- a grounding validator that scores the draft and rejects it if any citation points to a chunk that doesn't exist
+- a mock language model in every development and test setup, with the real provider only switched on when fully configured
+
+## Why it matters
+
+In confidential work, a nice-sounding paragraph with no source is worse than no paragraph. The system treats "I can't ground this" as a valid outcome.
+
+## Key decisions
+
+- isolation by design, not by filter: separate collections first, checks second
+- no ungrounded fallback: if retrieval is down, generation doesn't run
+- fail closed on configuration: missing settings select the mock, never a half-configured real client
+- re-ranking as a visible step, so it can be measured and tuned on its own
+
+## Current tradeoffs
+
+- separate collections per deal add operational overhead
+- the grounding threshold needs calibration per document type
+- strict refusal sometimes blocks drafts a human would accept
+""".strip(),
+        "tags": ["RAG", "Re-ranking", "Grounding", "Data Isolation", "Citations"],
+        "categories": ["project", "ai", "enterprise"],
+        "extra": {
+            "stack": "Python, FastAPI, vector store, sentence-transformers, cross-encoder re-ranker, hosted LLM",
+            "system_detail": "Per-deal corpus → retrieve → re-rank → generate → grounding and citation check → save or refuse",
+            "key_decision": (
+                "Keep each deal's documents physically separate and refuse to save any generated text that can't "
+                "be traced to a real, retrieved source."
+            ),
+            "architecture_summary": "Isolated vector collections · cross-encoder re-rank · grounding validator · fail-closed config",
+            "card_label": "Enterprise RAG",
+            "home_visual": "retrieval-pipeline",
+            "visual_label": "Pipeline showing isolated document stores feeding retrieval, re-ranking and a grounding check.",
+            "featured": False,
+            "caseStudy": "/case-studies/grounded-rag-for-confidential-documents",
+        },
+        "seo_title": "Isolated RAG for confidential document drafting",
+        "seo_description": "A RAG drafting system with per-client data isolation, re-ranking, citation checks and a strict no-ungrounded-output rule.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.PROJECT,
+        "slug": "human-in-the-loop-agent-orchestrator",
+        "title": "Human-in-the-loop agent orchestrator",
+        "description": (
+            "A multi-agent orchestration architecture for checking whether a large program is ready for its next milestone: specialised agents in a checkpointed state graph, with a human decision gate."
+        ),
+        "body": """
+## Overview
+
+Big enterprise programs have milestones, and before each one someone has to answer: are we actually ready? This system splits that job across specialised agents that each own one step, runs them as a state graph, and stops to ask a person when a decision needs authority.
+
+To be clear about what it is: the agents today are deterministic services, not LLM prompts. The project is about the orchestration layer, meaning state, checkpoints, human gates and resuming, and the graph is designed so LLM-powered steps can be plugged into any node later. We built it as a team.
+
+## What it includes
+
+- separate agents for ingesting project data, mapping dependencies, scoring readiness, spotting gaps, suggesting recovery steps, reporting and escalating, and capturing lessons learned
+- a state-graph runtime where each agent is a node and the whole session can be checkpointed
+- a "pause for human" step that suspends the session and resumes only after an authorised person records a decision
+- events for every node run, pause and resume, so the whole session can be audited
+- evaluation cases that report "incomplete" when interrupted, never a fake pass or fail
+
+## Why it matters
+
+Agents are good at gathering and comparing information. They shouldn't be the ones signing off on a go or no-go. This design gives each side the part it's good at.
+
+## Key decisions
+
+- one responsibility per agent, with clear boundaries between them
+- durable checkpoints so a paused or crashed session picks up where it stopped
+- resume only after the human decision is safely recorded, never before
+- authorisation as the first check on any decision
+
+## Current tradeoffs
+
+- more components to wire and test than a single agent
+- the human step adds waiting time by design
+- getting the graph topology right takes several iterations
+""".strip(),
+        "tags": ["Multi-Agent", "LangGraph", "Human-in-the-Loop", "Agent Orchestration", "Checkpointing"],
+        "categories": ["project", "ai", "enterprise"],
+        "extra": {
+            "stack": "Python, LangGraph, event-driven services, durable checkpoint store",
+            "system_detail": "Specialised agents as graph nodes → checkpoints → pause for human → authorised decision → resume",
+            "key_decision": (
+                "Let agents gather, compare and recommend, but pause the graph and wait for an authorised human "
+                "whenever a decision carries real accountability."
+            ),
+            "architecture_summary": "State graph · specialised agents · durable checkpoints · human decision gate",
+            "card_label": "Agent Orchestration",
+            "home_visual": "rendering-pipeline",
+            "visual_label": "Graph of specialised agents with a human decision gate between stages.",
+            "featured": False,
+            "caseStudy": "/case-studies/human-in-the-loop-multi-agent-orchestration",
+        },
+        "seo_title": "Human-in-the-loop multi-agent orchestrator with LangGraph",
+        "seo_description": "A multi-agent readiness system built as a state graph with checkpoints, audit events and an authorised human decision gate.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.PROJECT,
+        "slug": "governed-genai-content-pipeline",
+        "title": "Governed GenAI content pipeline for product catalogs",
+        "description": (
+            "An agent pipeline that writes product descriptions at catalog scale, in a brand's voice and several languages, with budgets, schema checks, cost tracking and a human review queue."
+        ),
+        "body": """
+## Overview
+
+Retail catalogs have thousands of products and every one needs a good description, often in several languages. I worked on this pipeline with a team. It generates that content from product attributes, keeps it on brand, and puts a person in charge of what gets published.
+
+## What it includes
+
+- an agent graph with fixed steps: receive request, fetch product attributes, build the prompt from a template and brand voice, call the model, validate the output
+- a mandatory budget for every run: maximum steps, tokens and time
+- per-tenant spending limits and an append-only cost record for every model call
+- input guardrails before the call and strict output schema validation after it
+- a review queue with locks, so two reviewers never edit the same item
+- localization, scheduled nightly batches, and regeneration when product data goes stale
+
+## Why it matters
+
+Generating one good description is easy. Generating fifty thousand without blowing the budget, breaking the brand voice or publishing something wrong is the real problem.
+
+## Key decisions
+
+- no run without a budget and a durable checkpoint, enforced at construction time
+- cost is tracked per call and clearly marked as estimated when exact usage data isn't available
+- humans approve before anything is published
+- prompts and brand voice live as data, not code
+
+## Current tradeoffs
+
+- estimated costs are less precise until real usage data is available from the provider
+- review queues can become the bottleneck at high volume
+- every new language multiplies review effort
+""".strip(),
+        "tags": ["GenAI", "Content Generation", "LangGraph", "LLM Cost Control", "Human Review"],
+        "categories": ["project", "ai", "enterprise"],
+        "extra": {
+            "stack": "Python, LangGraph, serverless queues, NoSQL store, hosted LLM platform, React review UI",
+            "system_detail": "Attributes → templated prompt with brand voice → LLM → schema check → review queue → localize → publish",
+            "key_decision": (
+                "Refuse to start any generation run without a step, token and time budget, and keep a human "
+                "approval step between the model and the storefront."
+            ),
+            "architecture_summary": "Agent graph · run budgets · tenant cost limits · schema validation · locked review queue",
+            "card_label": "GenAI at Scale",
+            "home_visual": "rendering-pipeline",
+            "visual_label": "Pipeline of product data flowing through prompt assembly, generation, validation and review.",
+            "featured": False,
+            "caseStudy": "/case-studies/scaling-genai-content-with-budgets-and-review",
+        },
+        "seo_title": "Governed GenAI content pipeline for product catalogs",
+        "seo_description": "Generating catalog content at scale with LLM budgets, cost tracking, schema validation, brand voice and human review.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.PROJECT,
+        "slug": "llm-governance-layer",
+        "title": "LLM governance layer for a regulated-industry analytics tool",
+        "description": (
+            "LLM-powered lead classification and company profiles for a regulated-industry analytics tool, built on a vendor-neutral layer with mandatory timeouts, strict output validation and a zero-data-retention gate."
+        ),
+        "body": """
+## Overview
+
+An analytics product for a regulated industry uses LLMs for two jobs: classifying incoming business leads, and generating structured company profiles from the data it collects. Both had to work without letting sensitive data leak or bad output slip through. I worked on it as part of a team, and the part I describe here is the shared layer between the product's services and whichever model provider is configured.
+
+## What it includes
+
+- LLM lead classification that returns a fixed, validated structure instead of free text
+- LLM-generated company profiles, again checked against a schema before they're stored
+- one provider interface for all services, with model, endpoint and region coming from configuration only
+- a timeout on every call, with no option for "wait forever"
+- strict schema validation on every response, where partly valid output is rejected exactly like broken output
+- retries and a circuit breaker for transient provider failures
+- a zero-data-retention check that blocks deployment if the provider's no-retention agreement can't be confirmed
+
+## Why it matters
+
+In regulated work, "the model said so" is not good enough, and "we think the vendor doesn't keep our data" isn't either. Governance has to be built into the code path, not left in a policy document.
+
+## Key decisions
+
+- vendor-neutral by design, so changing providers is a config change
+- fail closed everywhere: missing timeout, unverifiable retention or invalid output all stop the flow
+- treat governance checks as deployment gates, not runtime warnings
+
+## Current tradeoffs
+
+- strict validation rejects some answers a human would find usable
+- deployment gates can block releases on paperwork as well as code
+""".strip(),
+        "tags": ["LLM Governance", "Responsible AI", "Data Privacy", "Resilience", "Schema Validation"],
+        "categories": ["project", "ai", "enterprise"],
+        "extra": {
+            "stack": "Python microservices, shared LLM library, infrastructure as code, managed LLM service",
+            "system_detail": "Vendor-neutral provider → mandatory timeout → retry and circuit breaker → schema validation → retention gate",
+            "key_decision": (
+                "Make every safety rule fail closed: no call without a timeout, no output without a full schema pass "
+                "and no deployment without verified zero data retention."
+            ),
+            "architecture_summary": "Provider abstraction · mandatory timeouts · fail-closed validation · retention gate",
+            "card_label": "Responsible AI",
+            "home_visual": "rendering-pipeline",
+            "visual_label": "Governance layer sitting between product services and an LLM provider.",
+            "featured": False,
+            "caseStudy": "/case-studies/building-an-llm-governance-layer",
+        },
+        "seo_title": "LLM governance layer: timeouts, validation and zero data retention",
+        "seo_description": "How to put LLMs into regulated products safely: vendor-neutral providers, strict output validation, circuit breakers and retention checks.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "grounded-rag-for-confidential-documents",
+        "title": "Grounded RAG for confidential documents: isolation, re-ranking and refusing to guess",
+        "description": (
+            "How to build RAG for confidential work: separate knowledge bases per client, a re-ranking step, citation checks and a hard rule against ungrounded output."
+        ),
+        "body": """
+## Problem
+
+This was a team project, and I worked mainly on the retrieval and grounding side. The users draft long reports from piles of confidential files, and each set of files belongs to a different deal. Two things could never happen: text from one deal showing up in another, and the model filling gaps with confident but made-up statements.
+
+Most RAG demos ignore both. They put everything in one index and let the model write whatever sounds right.
+
+## Implementation approach
+
+### Isolation first, filters second
+
+The easy approach is one big vector index with a "deal id" filter on every query. It works until someone forgets the filter. We used **one physically separate collection per deal**, and on top of that a second check that refuses any query whose scope doesn't match. Invalid deal ids are rejected before the storage layer is even touched.
+
+### Retrieve, then re-rank, then generate
+
+Vector search is fast but rough. It finds passages that look similar, not always the ones that answer the question. So retrieval pulls a wider set, then a **cross-encoder re-ranker** reads each passage together with the question and reorders them. Keeping re-ranking as its own visible step made it easy to measure and tune separately.
+
+Different document types also got different retrieval strategies. A financial summary and a risk memo need different evidence.
+
+### Check the output, not just the input
+
+After generation, a grounding validator scores the draft against the retrieved passages and checks every citation. If a citation points to a passage that doesn't exist, or the score falls below a threshold, the draft is **rejected and never saved**.
+
+### No ungrounded fallback
+
+If the retrieval layer is down, the system doesn't "just ask the model". It returns nothing and says why. Same with configuration: if any setting for the real model is missing, the system uses a mock instead of a half-configured client.
+
+## Pros and cons
+
+**Pros**
+
+- strong guarantees against cross-client data leaks
+- every saved statement traces back to a real source
+- re-ranking noticeably improves which evidence reaches the model
+- safe defaults in development, since real providers are opt-in
+
+**Cons**
+
+- more infrastructure: many collections instead of one
+- the grounding threshold needs tuning per document type
+- some useful drafts get rejected
+- re-ranking adds latency
+
+## What made the work hard
+
+Picking the threshold. Too low and weak drafts get through. Too high and the system refuses almost everything. It isn't one number either: different document types behave differently.
+
+The other challenge was cultural. People expect AI to always produce something. Explaining that "no draft, here's why" is the correct answer in confidential work took as much effort as the code.
+
+## How to handle these scenarios
+
+- **Multiple clients share one system.** Separate their data physically where you can, and add a software check on top.
+- **Retrieval returns related but wrong passages.** Add a re-ranking step and measure it on its own.
+- **The model cites sources that don't exist.** Validate every citation against what was actually retrieved.
+- **Your vector store is down.** Refuse to generate. Don't fall back to the model's general knowledge.
+- **Developers might hit real models by accident.** Make the mock the default and require full configuration for the real provider.
+
+## Why this still matters
+
+Trust in enterprise AI comes from boring guarantees: data stays where it belongs, and every claim has a source. Fluent writing is the easy part.
+""".strip(),
+        "tags": ["RAG", "Re-ranking", "Grounding", "Hallucination Prevention", "Enterprise AI"],
+        "categories": ["case-study", "ai", "enterprise"],
+        "extra": {
+            "read_time": "7 min",
+            "system_area": "enterprise RAG and grounding",
+            "challenge": (
+                "Draft reports from confidential files without ever mixing data between clients or letting the model "
+                "fill gaps with unsupported claims."
+            ),
+            "decision": (
+                "Separate collections per client, re-rank retrieved passages, validate every citation and refuse to save "
+                "anything that fails the grounding check."
+            ),
+            "operations": "Per-client collections · cross-encoder re-rank · citation validation · no ungrounded fallback",
+            "outcome": (
+                "A drafting system where every saved statement is traceable and cross-client leaks are blocked by design."
+            ),
+        },
+        "seo_title": "Grounded RAG for confidential documents",
+        "seo_description": "Building trustworthy enterprise RAG: per-client data isolation, cross-encoder re-ranking, citation validation and no ungrounded output.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "human-in-the-loop-multi-agent-orchestration",
+        "title": "Human-in-the-loop multi-agent orchestration: when agents should stop and ask",
+        "description": (
+            "Lessons from building a multi-agent system as a state graph: splitting work across agents, durable checkpoints, pausing for human decisions and honest evaluation."
+        ),
+        "body": """
+## Problem
+
+Before each milestone of a large program, someone has to collect status from many sources, check dependencies, find gaps and decide whether the team is ready. It's slow, repetitive and easy to get wrong. It also ends in a decision someone is accountable for.
+
+We wanted agents to do the legwork without pretending to own the decision.
+
+One honest note before the details: in this version the agents are deterministic services, not LLM calls. That was deliberate. Orchestration problems like state, checkpoints, pauses and resuming are the same whether a node runs a rule or a model, and they're much easier to get right before adding the unpredictability of an LLM. Every node can take an LLM step later without changing the graph.
+
+## Implementation approach
+
+### One agent, one job
+
+Instead of one big agent with a long prompt, the work is split across specialised agents: one ingests project data, one maps dependencies, one scores readiness, one finds gaps, one suggests recovery steps, one handles reporting and escalation, and one records lessons learned. Each owns a clear boundary, which makes it testable on its own.
+
+### A state graph, not a chat loop
+
+The agents run as nodes in a **state graph**. The graph defines what runs next and what data passes along. That's much easier to reason about than agents messaging each other freely.
+
+### Checkpoint everything
+
+Every node run writes a durable checkpoint. If the process crashes or a session is paused for days, it picks up exactly where it stopped instead of starting over.
+
+### Pause for a human, resume on a recorded decision
+
+Some points in the graph are marked as human decision slots. When the graph reaches one, the session is **suspended** and an escalation goes to the right person. When that person records their decision:
+
+1. authorisation is checked first
+2. the decision is saved
+3. only then does the session resume
+
+If saving the decision fails, the session stays paused. Resuming on a decision that wasn't recorded would leave no audit trail.
+
+### Evaluate honestly
+
+The evaluation cases have three outcomes, not two. A run that got interrupted is reported as **incomplete**, never as a pass or a fail.
+
+## Pros and cons
+
+**Pros**
+
+- each agent is small enough to test and improve on its own
+- checkpoints make long-running sessions reliable
+- humans stay accountable for decisions that matter
+- events at every step give a full audit trail
+
+**Cons**
+
+- more moving parts than a single agent
+- human pauses make sessions slower by design
+- the graph structure takes a few iterations to get right
+
+## What made the work hard
+
+The order of operations around the human step. The first version resumed the session and recorded the decision in the wrong order, which could leave the system running on a decision that was never saved. Small detail, big consequence.
+
+Keeping agent boundaries clean was the other ongoing effort. It's tempting to let one agent "just also do" the next step.
+
+## How to handle these scenarios
+
+- **One agent prompt keeps growing.** Split it into specialised agents with clear inputs and outputs.
+- **Agents talk to each other in unpredictable ways.** Put them in a state graph with explicit edges.
+- **Long sessions crash halfway.** Checkpoint after every node and resume from the last one.
+- **A decision needs human accountability.** Pause the graph, escalate, and resume only after the decision is authorised and saved.
+- **Test runs get interrupted.** Report them as incomplete instead of guessing a result.
+
+## Why this still matters
+
+The best multi-agent systems know their limits. Agents gather, compare and suggest. People decide. Designing that handoff carefully is what makes the system trustworthy enough to use.
+""".strip(),
+        "tags": ["Multi-Agent Orchestration", "LangGraph", "Human-in-the-Loop", "Agentic AI", "AI Evaluation"],
+        "categories": ["case-study", "ai", "enterprise"],
+        "extra": {
+            "read_time": "7 min",
+            "system_area": "multi-agent orchestration",
+            "challenge": (
+                "Automate the legwork of milestone readiness across many data sources while keeping humans accountable "
+                "for the final decision."
+            ),
+            "decision": (
+                "Split the work across specialised agents in a checkpointed state graph, with human decision slots that "
+                "pause the session until an authorised decision is saved."
+            ),
+            "operations": "Specialised agents · state graph · durable checkpoints · authorised human resume · three-state evaluation",
+            "outcome": (
+                "A reliable multi-agent workflow with a full audit trail, where agents do the research and people make "
+                "the call."
+            ),
+        },
+        "seo_title": "Human-in-the-loop multi-agent orchestration with state graphs",
+        "seo_description": "How to design multi-agent systems that pause for human decisions: specialised agents, state graphs, checkpoints and honest evaluation.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "scaling-genai-content-with-budgets-and-review",
+        "title": "Scaling GenAI content generation with budgets, cost tracking and human review",
+        "description": (
+            "What it takes to generate product content at catalog scale: run budgets, tenant cost limits, brand voice templates, schema validation, review queues and stale-content refresh."
+        ),
+        "body": """
+## Problem
+
+This was a team build, and these are the lessons I took from it. A retailer with a large catalog needs product descriptions that are accurate, on brand and available in several languages. Writing them by hand doesn't scale. Letting a model write them unchecked is risky and can get expensive fast.
+
+## Implementation approach
+
+### Fixed steps, not a free-roaming agent
+
+Each generation runs through the same graph: receive the request, fetch the product's attributes, build the prompt from a template plus the brand's voice guide, call the model, validate the result. A fixed path is easier to debug, cost and audit than an agent deciding its own steps.
+
+### No budget, no run
+
+Every run must have a **budget for steps, tokens and wall-clock time**, and a durable checkpoint store. Building the graph without either throws an error. That one rule removed a whole class of runaway jobs.
+
+On top of that, each tenant has a **spending limit**. If the limit is reached, or the system can't check it, generation stops.
+
+### Track cost on every call
+
+Each successful model call writes an append-only cost record. When the provider doesn't return exact usage data, the cost is estimated from text length and clearly **marked as estimated**. Finance teams care a lot about the difference.
+
+### Guard both ends
+
+Input guardrails check what goes into the prompt. Strict schema validation checks what comes out. A response that's only partly in the right shape is rejected.
+
+### Humans publish, not the model
+
+Generated content goes into a **review queue**. Items are locked while someone is reviewing them, so two people never edit the same item. Only approved content gets localized and published.
+
+### Keep content fresh
+
+Product data changes. The system tracks when the content was generated compared with the latest attributes and schedules regeneration for stale items in nightly batches, with awareness of the commercial calendar.
+
+## Pros and cons
+
+**Pros**
+
+- predictable costs per run and per tenant
+- consistent brand voice through templates stored as data
+- no unreviewed content reaches customers
+- stale content gets refreshed automatically
+
+**Cons**
+
+- review becomes the bottleneck at very high volume
+- estimated costs are less accurate until exact usage data is available
+- more infrastructure than a simple script calling a model
+- each extra language multiplies review work
+
+## What made the work hard
+
+Cost visibility. Early on, nobody could say what a batch actually cost. Making cost a first-class record, with honest "estimated" flags, changed the conversation with stakeholders.
+
+Brand voice was the other challenge. A generic prompt produces generic copy. Templates plus a resolved brand voice per tenant got much closer, but still needed human editing.
+
+## How to handle these scenarios
+
+- **A generation job runs away.** Require step, token and time budgets before a run can even start.
+- **Several clients share one platform.** Give each tenant a spending limit and stop when it can't be checked.
+- **Finance asks what AI costs.** Record cost per call, and label estimates clearly.
+- **Output sometimes comes back in the wrong format.** Validate against a schema and reject partial matches.
+- **You're worried about publishing bad content.** Put a locked review queue between generation and publishing.
+- **Product data changes after content is generated.** Track staleness and regenerate on a schedule.
+
+## Why this still matters
+
+At scale, GenAI is less about clever prompts and more about operations: budgets, costs, validation and review. Get those right and the content quality has room to improve. Get them wrong and the project gets shut down over the bill.
+""".strip(),
+        "tags": ["GenAI at Scale", "LLM Cost Control", "Content Generation", "Human Review", "Guardrails"],
+        "categories": ["case-study", "ai", "enterprise"],
+        "extra": {
+            "read_time": "8 min",
+            "system_area": "GenAI content operations",
+            "challenge": (
+                "Generate accurate, on-brand product content in several languages at catalog scale without runaway costs "
+                "or unreviewed output."
+            ),
+            "decision": (
+                "Run a fixed agent graph with mandatory run budgets, tenant spending limits, per-call cost records, "
+                "schema validation and a locked human review queue."
+            ),
+            "operations": "Run budgets · tenant cost limits · cost records · schema validation · review locks · staleness refresh",
+            "outcome": (
+                "Predictable, auditable content generation where costs are visible and nothing reaches customers without "
+                "human approval."
+            ),
+        },
+        "seo_title": "Scaling GenAI content with budgets, cost tracking and human review",
+        "seo_description": "How to run LLM content generation at catalog scale: run budgets, tenant cost limits, schema checks, brand voice and review queues.",
+        "published_at": "2026-12-19",
+    },
+    {
+        "type": ContentType.CASE_STUDY,
+        "slug": "building-an-llm-governance-layer",
+        "title": "Building an LLM governance layer that fails closed",
+        "description": (
+            "How to use LLMs in a regulated industry: vendor-neutral providers, mandatory timeouts, strict schema validation, circuit breakers and a zero-data-retention gate."
+        ),
+        "body": """
+## Problem
+
+The product serves a regulated industry and handles sensitive business data. It uses LLMs to classify incoming leads and to write structured company profiles, and more services wanted to use them. I worked on this as part of a team. Without a shared approach, each team would pick its own provider, its own timeout (or none) and its own idea of what counts as a valid answer.
+
+## Implementation approach
+
+### Ask for structure, not prose
+
+Neither job needs a creative essay. Lead classification needs a category and a reason. A company profile needs specific fields. So every prompt comes with a schema, and the model is asked to fill it in. That makes the output testable, and it's what makes strict validation possible later.
+
+### One interface for every service
+
+All services call LLMs through one shared library. It defines a single provider interface. The vendor, model, endpoint and region all come from configuration. Nothing is hard-coded, so switching providers doesn't touch product code.
+
+### No call without a timeout
+
+Every call must pass a timeout. There's no default that means "wait forever". Hung model calls are one of the most common causes of stuck requests in AI features, and this rule removes them.
+
+### Partial is the same as wrong
+
+Every response is checked against a schema. If it's malformed, if only some fields match, or if the validator itself fails or times out, the response is **rejected**. Partly valid output is the most dangerous kind, because it looks fine at a glance.
+
+### Expect the provider to fail
+
+Transient failures are retried, and a **circuit breaker** stops calling a provider that keeps failing, so one outage doesn't drag every service down with it.
+
+### Make data retention a deployment gate
+
+The provider must have a confirmed **zero-data-retention** agreement, meaning it doesn't store or train on the data sent. A governance check verifies this, and if it can't, **deployment is blocked**. Unauthenticated requests to the check are rejected.
+
+## Pros and cons
+
+**Pros**
+
+- consistent safety rules across every service
+- changing provider is a configuration change
+- no hung calls, and outages are contained
+- data retention is enforced, not just promised
+
+**Cons**
+
+- strict validation rejects some answers people could have used
+- deployment gates can be blocked by paperwork, not just code
+- a shared library needs an owner and versioning discipline
+
+## What made the work hard
+
+Agreeing on "fail closed" everywhere. Every rule has a moment where someone wants an exception: "just let the partial answer through", "skip the retention check for this demo". The value of the layer comes from not making those exceptions.
+
+Testing failure paths was the other big effort. Timeouts, malformed output, validator errors and circuit-breaker states all needed tests, because they're the paths that matter most in production.
+
+## How to handle these scenarios
+
+- **You need the LLM to classify or extract.** Ask for a fixed structure with a schema, not free text.
+- **Several teams want to use LLMs.** Give them one shared provider interface instead of letting each wire its own.
+- **Requests hang on model calls.** Make timeouts mandatory, with no "unlimited" option.
+- **The model sometimes returns half-valid JSON.** Treat partial matches as failures.
+- **One provider outage takes down everything.** Add retries and a circuit breaker.
+- **Legal asks whether the vendor keeps your data.** Verify zero data retention and block deployment if you can't.
+
+## Why this still matters
+
+Responsible AI is mostly plumbing. The policies only mean something when the code refuses to run without them.
+""".strip(),
+        "tags": ["LLM Governance", "Responsible AI", "Zero Data Retention", "Circuit Breaker", "Output Validation"],
+        "categories": ["case-study", "ai", "enterprise"],
+        "extra": {
+            "read_time": "6 min",
+            "system_area": "LLM governance and resilience",
+            "challenge": (
+                "Let several services in a regulated product use LLMs without inconsistent timeouts, unvalidated output "
+                "or unverified data retention."
+            ),
+            "decision": (
+                "Route every call through a vendor-neutral library with mandatory timeouts, fail-closed schema validation, "
+                "circuit breakers and a zero-data-retention deployment gate."
+            ),
+            "operations": "Provider abstraction · mandatory timeouts · fail-closed validation · circuit breaker · retention gate",
+            "outcome": (
+                "Consistent, enforceable LLM safety rules across services, with provider changes reduced to configuration."
+            ),
+        },
+        "seo_title": "Building an LLM governance layer that fails closed",
+        "seo_description": "How to use LLMs safely in regulated products: vendor-neutral providers, mandatory timeouts, schema validation, circuit breakers and zero data retention.",
+        "published_at": "2026-12-19",
+    },
     {
         "type": ContentType.ARTICLE,
         "slug": "heading-aware-embeddings-improve-rag-quality",
