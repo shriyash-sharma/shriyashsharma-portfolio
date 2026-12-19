@@ -248,6 +248,42 @@ export function learningResourceJsonLd({
   };
 }
 
+/** A free browser tool (the /tools pages): eligible for software rich results. */
+export function webApplicationJsonLd({
+  name,
+  description,
+  path,
+  keywords,
+  applicationCategory = "BusinessApplication",
+  featureList,
+}: {
+  name: string;
+  description: string;
+  path: string;
+  keywords?: string[];
+  applicationCategory?: string;
+  featureList?: string[];
+}): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name,
+    description,
+    url: absoluteUrl(path),
+    applicationCategory,
+    operatingSystem: "Any",
+    browserRequirements: "Requires JavaScript. Works in any modern browser.",
+    isAccessibleForFree: true,
+    inLanguage: "en",
+    keywords: keywords?.join(", "),
+    ...(featureList ? { featureList } : {}),
+    offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+    author: { "@id": PERSON_ID },
+    creator: { "@id": PERSON_ID },
+    publisher: { "@id": PERSON_ID },
+  };
+}
+
 export function faqPageJsonLd(
   items: Array<{ question: string; answer: string }>
 ): JsonLd {

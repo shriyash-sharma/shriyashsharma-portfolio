@@ -31,6 +31,12 @@ Shriyash Sharma builds full-stack engineering systems with a focus on applied AI
 - [Semantic Search Playground](https://shriyashsharma.com/ai-lab/semantic-search-playground): Compare keyword search vs semantic search side by side using embeddings and cosine similarity. Covers: semantic search explained, keyword vs semantic retrieval, cosine similarity, vector search explained.
 - [Context Window Visualizer](https://shriyashsharma.com/ai-lab/context-window-visualizer): Estimate token usage, compare LLM context limits, simulate truncation, and learn why RAG is needed for large documents. Covers: context window explained, token limits, LLM context window, why RAG solves context limits.
 
+## Recruiter Tools
+- [Free Recruiter & HR Tools](https://shriyashsharma.com/tools): Free browser-based tools for recruiters, HR teams and job seekers, built by Shriyash Sharma. No sign-up; candidate data never leaves the browser.
+- [Boolean Search String Builder](https://shriyashsharma.com/tools/boolean-search-builder): Build Boolean search strings for LinkedIn, Google X-ray (LinkedIn and GitHub profiles), Naukri and ATS keyword search from job titles, skills, locations and exclusions. Covers: boolean search string generator, linkedin boolean search, google x-ray sourcing.
+- [Resume vs Job Description Matcher](https://shriyashsharma.com/tools/resume-jd-matcher): Paste a job description and a resume to get a weighted keyword match score plus matched and missing keywords, with tech and HR synonym handling. Covers: resume keyword matcher, ats resume checker, resume match score.
+- [Notice Period Calculator](https://shriyashsharma.com/tools/notice-period-calculator): Calculate the last working day for notice periods in days, weeks or months, in calendar or working days with holidays, plus the notice buyout amount. Covers: notice period calculator, last working day calculator, notice buyout calculator.
+
 ## About
 - [About Shriyash Sharma](https://shriyashsharma.com/about): Background, professional experience, TeamShastra, AI portfolio platform, and AI engineering focus areas.
 

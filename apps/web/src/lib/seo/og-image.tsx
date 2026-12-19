@@ -8,12 +8,15 @@ type AiLabOgOptions = {
   eyebrow?: string;
   title: string;
   subtitle?: string;
+  /** Bottom-left label; defaults to the AI Lab URL. */
+  footer?: string;
 };
 
 export function renderAiLabOgImage({
   eyebrow = "AI Lab",
   title,
   subtitle,
+  footer = "shriyashsharma.com/ai-lab",
 }: AiLabOgOptions) {
   return new ImageResponse(
     (
@@ -91,7 +94,7 @@ export function renderAiLabOgImage({
             color: "#9aa4b8",
           }}
         >
-          <div style={{ display: "flex" }}>shriyashsharma.com/ai-lab</div>
+          <div style={{ display: "flex" }}>{footer}</div>
           <div style={{ display: "flex", color: "#7dd3fc" }}>
             Free · Runs in your browser
           </div>
