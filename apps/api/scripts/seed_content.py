@@ -572,7 +572,7 @@ Most apps assume a good connection, and most of the time they get away with it. 
         },
         "seo_title": "Offline-first lessons from building TeamShastra | Shriyash Sharma",
         "seo_description": "Engineering lessons from TeamShastra, an offline-first field service app: sync queues, idempotent retries, conflicts, money records and testing.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-11-25T13:10:00Z",
     },
     # ── GenAI work: projects (AI parts only, product names left out) ──────────
     {
@@ -632,7 +632,7 @@ Most support bots fail in one of two ways: they make things up, or they hide the
         },
         "seo_title": "Multilingual RAG support assistant with human handoff",
         "seo_description": "A grounded RAG support bot that answers in English, Hindi and Hinglish, escalates to humans when unsure, and learns from its own gaps.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-10-08T14:15:00Z",
     },
     {
         "type": ContentType.PROJECT,
@@ -688,7 +688,7 @@ Most RAG tutorials stop at a diagram. Seeing the scores change when you rephrase
         },
         "seo_title": "Interactive RAG learning lab: chunking, embeddings and retrieval",
         "seo_description": "Browser tools that show how RAG works step by step, using open-source embeddings with a safe fallback.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-06-21T11:24:00Z",
     },
     {
         "type": ContentType.PROJECT,
@@ -747,7 +747,7 @@ Agents are fast but they drift, overlap and declare victory early. The value her
         },
         "seo_title": "Multi-agent build and QA pipeline for shipping real products",
         "seo_description": "How AI coding agents, parallel QA agents and an independent reviewer were orchestrated to ship a production app safely.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-11-02T13:29:00Z",
     },
     # ── GenAI work: case studies ──────────────────────────────────────────────
     {
@@ -866,7 +866,7 @@ The model was the easy part. The work was in deciding what the bot may read, wha
         },
         "seo_title": "Building a multilingual RAG support bot that knows when to hand off",
         "seo_description": "Practical lessons on RAG for customer support: Hinglish queries, follow-ups, retrieval thresholds, hallucination guards, fallbacks and human escalation.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-11-27T12:41:00Z",
     },
     {
         "type": ContentType.CASE_STUDY,
@@ -961,7 +961,7 @@ Good RAG is mostly about the inputs and the plumbing: what you embed, how you pi
         },
         "seo_title": "Teaching RAG with open-source embeddings and honest fallbacks",
         "seo_description": "Lessons from building interactive RAG tools: open-source embeddings, lazy loading, graceful fallbacks, intent routing and better chunk retrieval.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-07-09T15:08:00Z",
     },
     {
         "type": ContentType.CASE_STUDY,
@@ -1073,7 +1073,7 @@ Multi-agent work is mostly management, not magic. Clear briefs, lanes, gates and
         },
         "seo_title": "Orchestrating AI coding and QA agents on a real product",
         "seo_description": "Practical multi-agent orchestration: standalone briefs, gated queues, parallel AI QA agents, independent review and staging-only safety rails.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-11-30T10:18:00Z",
     },
     # ── GenAI work from team projects: concepts only, no client details ───────
     {
@@ -1131,7 +1131,7 @@ In confidential work, a nice-sounding paragraph with no source is worse than no 
         },
         "seo_title": "Isolated RAG for confidential document drafting",
         "seo_description": "A RAG drafting system with per-client data isolation, re-ranking, citation checks and a strict no-ungrounded-output rule.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-12-12T12:06:00Z",
     },
     {
         "type": ContentType.PROJECT,
@@ -1190,7 +1190,7 @@ Agents are good at gathering and comparing information. They shouldn't be the on
         },
         "seo_title": "Human-in-the-loop multi-agent orchestrator with LangGraph",
         "seo_description": "A multi-agent readiness system built as a state graph with checkpoints, audit events and an authorised human decision gate.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-10-20T09:46:00Z",
     },
     {
         "type": ContentType.PROJECT,
@@ -1248,7 +1248,7 @@ Generating one good description is easy. Generating fifty thousand without blowi
         },
         "seo_title": "Governed GenAI content pipeline for product catalogs",
         "seo_description": "Generating catalog content at scale with LLM budgets, cost tracking, schema validation, brand voice and human review.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-11-14T11:55:00Z",
     },
     {
         "type": ContentType.PROJECT,
@@ -1305,7 +1305,7 @@ In regulated work, "the model said so" is not good enough, and "we think the ven
         },
         "seo_title": "LLM governance layer: timeouts, validation and zero data retention",
         "seo_description": "How to put LLMs into regulated products safely: vendor-neutral providers, strict output validation, circuit breakers and retention checks.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-09-26T10:37:00Z",
     },
     {
         "type": ContentType.CASE_STUDY,
@@ -1395,7 +1395,7 @@ Trust in enterprise AI comes from boring guarantees: data stays where it belongs
         },
         "seo_title": "Grounded RAG for confidential documents",
         "seo_description": "Building trustworthy enterprise RAG: per-client data isolation, cross-encoder re-ranking, citation validation and no ungrounded output.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-12-16T15:21:00Z",
     },
     {
         "type": ContentType.CASE_STUDY,
@@ -1495,7 +1495,7 @@ The best multi-agent systems know their limits. Agents gather, compare and sugge
         },
         "seo_title": "Human-in-the-loop multi-agent orchestration with state graphs",
         "seo_description": "How to design multi-agent systems that pause for human decisions: specialised agents, state graphs, checkpoints and honest evaluation.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-10-31T16:03:00Z",
     },
     {
         "type": ContentType.CASE_STUDY,
@@ -1593,7 +1593,7 @@ At scale, GenAI is less about clever prompts and more about operations: budgets,
         },
         "seo_title": "Scaling GenAI content with budgets, cost tracking and human review",
         "seo_description": "How to run LLM content generation at catalog scale: run budgets, tenant cost limits, schema checks, brand voice and review queues.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-11-22T14:37:00Z",
     },
     {
         "type": ContentType.CASE_STUDY,
@@ -1687,7 +1687,7 @@ Responsible AI is mostly plumbing. The policies only mean something when the cod
         },
         "seo_title": "Building an LLM governance layer that fails closed",
         "seo_description": "How to use LLMs safely in regulated products: vendor-neutral providers, mandatory timeouts, schema validation, circuit breakers and zero data retention.",
-        "published_at": "2026-12-19",
+        "published_at": "2026-10-04T13:52:00Z",
     },
     {
         "type": ContentType.ARTICLE,
