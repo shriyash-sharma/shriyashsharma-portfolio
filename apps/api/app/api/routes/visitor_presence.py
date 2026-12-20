@@ -3,7 +3,11 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 
 from app.api.dependencies.database import DbSessionDep
-from app.api.dependencies.rate_limit import enforce_presence_rate_limit, get_client_ip
+from app.api.dependencies.rate_limit import (
+    enforce_presence_rate_limit,
+    get_client_ip,
+    get_edge_geo,
+)
 from app.schemas.website_visitor import RecordVisitorPresenceRequest
 from app.services.visitor_bots import is_bot_presence
 from app.services.website_visitor_presence import (
@@ -41,5 +45,6 @@ async def record_visitor_presence(
         client_session_id=payload.session_id,
         dwell_seconds=payload.dwell_seconds,
         page_dwells=payload.page_dwells,
+        edge_geo=get_edge_geo(request),
     )
     background_tasks.add_task(resolve_pending_presences)

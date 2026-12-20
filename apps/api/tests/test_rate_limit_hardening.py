@@ -127,3 +127,26 @@ async def test_limits_disabled_in_test_env_and_when_zero(
     )
     for _ in range(5):
         await rl.enforce_search_rate_limit(request)
+
+
+def test_edge_geo_read_from_our_headers(settings) -> None:
+    settings(internal_proxy_secret="")
+    request = make_request({"X-Visitor-City": "Pune", "X-Visitor-Country": "India"})
+    assert rl.get_edge_geo(request) == {
+        "city": "Pune",
+        "region": None,
+        "country_name": "India",
+    }
+
+
+def test_edge_geo_absent_returns_none(settings) -> None:
+    settings(internal_proxy_secret="")
+    assert rl.get_edge_geo(make_request({})) is None
+
+
+def test_edge_geo_needs_secret_when_configured(settings) -> None:
+    settings(internal_proxy_secret="s3cret")
+    headers = {"X-Visitor-City": "Pune", "X-Visitor-Country": "India"}
+    assert rl.get_edge_geo(make_request(headers)) is None
+    trusted = make_request({**headers, "X-Internal-Proxy-Secret": "s3cret"})
+    assert rl.get_edge_geo(trusted)["country_name"] == "India"

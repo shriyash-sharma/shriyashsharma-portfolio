@@ -136,6 +136,7 @@ async def record_presence(
     client_session_id: str | None = None,
     dwell_seconds: int | None = None,
     page_dwells: dict | None = None,
+    edge_geo: dict[str, str | None] | None = None,
 ) -> WebsiteVisitorPresence:
     dwell = _clamp_dwell(dwell_seconds)
     pages = _normalize_page_dwells(page_dwells)
@@ -152,6 +153,8 @@ async def record_presence(
             merged = _merge_page_dwells(existing.page_dwells, pages)
             if merged is not None:
                 existing.page_dwells = merged
+            if existing.ip_country is None and edge_geo:
+                _apply_geo(existing, edge_geo)
             await db.commit()
             await db.refresh(existing)
             return existing
@@ -173,10 +176,20 @@ async def record_presence(
         and device["device_browser"][:64],
         locale=(locale or None) and locale[:32],
     )
+    if edge_geo:
+        # Location from the hosting edge (Vercel): no third-party lookup needed.
+        _apply_geo(row, edge_geo)
     db.add(row)
     await db.commit()
     await db.refresh(row)
     return row
+
+
+def _apply_geo(row: WebsiteVisitorPresence, geo: dict[str, str | None]) -> None:
+    row.ip_city = text_field(geo, "city")
+    row.ip_region = text_field(geo, "region")
+    row.ip_country = text_field(geo, "country_name")
+    row.ip_lookup_at = datetime.now(UTC)
 
 
 async def _resolve_row(row: WebsiteVisitorPresence) -> bool:

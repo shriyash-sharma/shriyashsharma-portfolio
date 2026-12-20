@@ -9,6 +9,7 @@ import {
   checkPresenceRateLimit,
   getRequestClientIp,
 } from "@/lib/api/rate-limit";
+import { edgeGeoHeaders } from "@/lib/api/edge-geo";
 
 /** Presence pings are tiny; anything bigger is not from our own script. */
 const MAX_BODY_BYTES = 16_384;
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
       headers: {
         "Content-Type": "application/json",
         ...backendProxyHeaders(clientIp),
+        ...edgeGeoHeaders(request.headers),
         "User-Agent": request.headers.get("user-agent") ?? "",
       },
       body: JSON.stringify(body),

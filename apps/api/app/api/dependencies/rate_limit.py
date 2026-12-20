@@ -41,6 +41,29 @@ def get_client_ip(request: Request) -> str:
     return "unknown"
 
 
+def get_edge_geo(request: Request) -> dict[str, str | None] | None:
+    """Visitor city / region / country sent by our Next.js server.
+
+    The web app reads them from Vercel's own geo headers. Like the forwarded
+    IP, they are only believed from our server once INTERNAL_PROXY_SECRET is
+    set; they feed analytics only, never access decisions.
+    """
+    secret = get_settings().internal_proxy_secret.strip()
+    if secret and not _is_trusted_proxy(request, secret):
+        return None
+
+    def clean(name: str) -> str | None:
+        value = request.headers.get(name, "").strip()[:128]
+        return value or None
+
+    geo = {
+        "city": clean("X-Visitor-City"),
+        "region": clean("X-Visitor-Region"),
+        "country_name": clean("X-Visitor-Country"),
+    }
+    return geo if geo["country_name"] or geo["city"] else None
+
+
 async def _enforce(
     request: Request,
     *,
