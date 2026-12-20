@@ -37,6 +37,30 @@ function createUrl(path: string): string {
   return new URL(path, `${resolveBackendBaseUrl()}/`).toString();
 }
 
+function withJsonContentType(headers: HeadersInit | undefined): Headers {
+  const merged = new Headers(headers);
+  if (!merged.has("Content-Type")) {
+    merged.set("Content-Type", "application/json");
+  }
+  return merged;
+}
+
+/** FastAPI sends `detail` as a string, or as a list of validation errors. */
+function errorMessageFrom(detail: unknown): string | undefined {
+  if (typeof detail === "string") {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) =>
+        item && typeof item === "object" && "msg" in item ? String(item.msg) : null
+      )
+      .filter((msg): msg is string => Boolean(msg));
+    return messages.length > 0 ? messages.join("; ") : undefined;
+  }
+  return undefined;
+}
+
 async function request<T>(
   path: string,
   options: RequestOptions = {}
@@ -63,9 +87,9 @@ async function request<T>(
 
       try {
         const payload = (await response.json()) as
-          | { detail?: string; message?: string }
+          | { detail?: unknown; message?: unknown }
           | null;
-        message = payload?.detail ?? payload?.message;
+        message = errorMessageFrom(payload?.detail ?? payload?.message);
       } catch {
         message = undefined;
       }
@@ -92,18 +116,22 @@ export const httpClient = {
 
   post: <T>(path: string, body: unknown, options?: RequestOptions) =>
     request<T>(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...options?.headers },
-      body: JSON.stringify(body),
       ...options,
+      method: "POST",
+      // Merge, never replace: callers that pass extra headers (proxy IP,
+      // auth) must keep the JSON content type or FastAPI rejects the body.
+      headers: withJsonContentType(options?.headers),
+      body: JSON.stringify(body),
     }),
 
   put: <T>(path: string, body: unknown, options?: RequestOptions) =>
     request<T>(path, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", ...options?.headers },
-      body: JSON.stringify(body),
       ...options,
+      method: "PUT",
+      // Merge, never replace: callers that pass extra headers (proxy IP,
+      // auth) must keep the JSON content type or FastAPI rejects the body.
+      headers: withJsonContentType(options?.headers),
+      body: JSON.stringify(body),
     }),
 
   delete: <T>(path: string, options?: RequestOptions) =>
