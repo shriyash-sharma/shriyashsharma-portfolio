@@ -43,6 +43,9 @@ const staticRoutes: StaticRoute[] = [
     changeFrequency: "monthly" as const,
     priority: 0.7,
   })),
+  // Legal pages: indexable, low priority.
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
 ];
 
 /** Build the hreflang map for a canonical path across indexable locales. */
