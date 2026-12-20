@@ -27,8 +27,8 @@ Shriyash Sharma builds full-stack engineering systems with a focus on applied AI
 ## Case Studies
 - [Case Studies](https://shriyashsharma.com/case-studies): In-depth engineering case studies covering architecture decisions, RAG pipelines, delivery, and measurable outcomes.
 
-## Blog
-- [Blog](https://shriyashsharma.com/blog): Technical writing on AI engineering, RAG, embeddings, vector search, FastAPI, PostgreSQL, and platform architecture.
+## Architecture
+- [Architecture Notes](https://shriyashsharma.com/architecture): Architecture notes on APIs, RAG systems, content pipelines and the platform design decisions behind this portfolio.
 
 ## AI Lab
 - [AI Lab](https://shriyashsharma.com/ai-lab): Interactive tools to learn RAG, embeddings, vector search, and semantic retrieval. Educational visualizations for modern AI system architecture.
@@ -36,6 +36,27 @@ Shriyash Sharma builds full-stack engineering systems with a focus on applied AI
 - [Embedding Visualizer](https://shriyashsharma.com/ai-lab/embedding-visualizer): Interactive embedding visualizer — explore vector embeddings, semantic similarity clusters, nearest neighbors, and how embeddings power RAG and vector search. Covers: what are embeddings, embeddings explained, embedding visualization, semantic similarity, how embeddings work, embeddings in RAG, vector search explained.
 - [Semantic Search Playground](https://shriyashsharma.com/ai-lab/semantic-search-playground): Compare keyword search vs semantic search side by side using embeddings and cosine similarity. Covers: semantic search explained, keyword vs semantic retrieval, cosine similarity, vector search explained.
 - [Context Window Visualizer](https://shriyashsharma.com/ai-lab/context-window-visualizer): Estimate token usage, compare LLM context limits, simulate truncation, and learn why RAG is needed for large documents. Covers: context window explained, token limits, LLM context window, why RAG solves context limits.
+- [Vector Search Explorer](https://shriyashsharma.com/ai-lab/vector-search-explorer): Try vector search in the browser: see how documents are scored against a question, and why approximate (fast) search can miss a good match. Covers: vector search explained, ANN vs exact search, similarity scores.
+- [Prompt Engineering Lab](https://shriyashsharma.com/ai-lab/prompt-engineering-lab): Compare five versions of the same prompt side by side to see what a role, an example, a fixed layout or step-by-step thinking changes in the answer. Covers: prompt engineering techniques, few-shot prompting, chain of thought.
+- [AI Agent Simulator](https://shriyashsharma.com/ai-lab/ai-agent-simulator): Step through an AI agent as it plans, calls tools, recovers from a mistake and answers. A scripted demo that runs in the browser. Covers: how AI agents work, tool use, agent loop.
+
+## AI Explainers
+- [AI Explainers in Plain Language](https://shriyashsharma.com/ai-lab/learn): Short, plain-language explainers on embeddings, cosine similarity, chunking, semantic search and RAG, each linked to a tool you can try.
+- [What Are Embeddings?](https://shriyashsharma.com/ai-lab/learn/what-are-embeddings): Embeddings turn text into lists of numbers so a computer can tell which pieces of text mean similar things.
+- [Cosine Similarity Explained Simply](https://shriyashsharma.com/ai-lab/learn/cosine-similarity-explained): Cosine similarity scores how closely two embeddings point the same way, with an interactive two-arrow demo.
+- [What Is Chunking in RAG?](https://shriyashsharma.com/ai-lab/learn/what-is-chunking): How chunk size and overlap change what the model gets to read when long documents are split before search.
+- [How Many Chunks Should RAG Retrieve?](https://shriyashsharma.com/ai-lab/learn/how-many-chunks-should-rag-retrieve): Start with about 4 chunks, then tune from the answers; what top-k means and how to test it.
+- [Keyword Search vs Semantic Search](https://shriyashsharma.com/ai-lab/learn/keyword-vs-semantic-search): Keyword search matches words, semantic search matches meaning; when each one wins, with small examples.
+- [Context Window vs RAG](https://shriyashsharma.com/ai-lab/learn/context-window-vs-rag): When to paste everything into a large context window and when to retrieve only the relevant parts with RAG.
+- [AI Glossary](https://shriyashsharma.com/ai-lab/glossary): Simple definitions of common AI terms: token, embedding, chunk, agent, MCP, prompt caching and more.
+
+## Building with Claude
+- [Building with Claude: Core Concepts](https://shriyashsharma.com/ai-lab/building-with-claude): A plain-language guide to building with Claude: agents, Claude Code setup, structured output, tools and MCP, and managing context.
+- [Multi-Agent Patterns](https://shriyashsharma.com/ai-lab/building-with-claude/multi-agent-patterns): How AI agents work and the common patterns for making several agents work together, with diagrams.
+- [Claude Code Setup: CLAUDE.md, Hooks and Permissions](https://shriyashsharma.com/ai-lab/building-with-claude/claude-code-setup): What CLAUDE.md, hooks and permission rules do in Claude Code, where each file lives, plus a starter-snippet builder.
+- [Tool Design and MCP](https://shriyashsharma.com/ai-lab/building-with-claude/tool-design-and-mcp): What MCP is, how a model picks a tool, and a lab that scores a tool description with simple checks.
+- [Structured Output and JSON Schema](https://shriyashsharma.com/ai-lab/building-with-claude/structured-output): How to get clean JSON from a model, what a JSON schema is, and an in-browser checker that validates output against a schema.
+- [Prompt Caching and Context Compaction](https://shriyashsharma.com/ai-lab/building-with-claude/prompt-caching-and-compaction): How prompt caching reuses the start of a prompt and how compaction shrinks a long conversation, with two small demos.
 
 ## Recruiter Tools
 - [Free Recruiter & HR Tools](https://shriyashsharma.com/tools): Free browser-based tools for recruiters, HR teams and job seekers, built by Shriyash Sharma. No sign-up; candidate data never leaves the browser.
@@ -45,6 +66,9 @@ Shriyash Sharma builds full-stack engineering systems with a focus on applied AI
 
 ## About
 - [About Shriyash Sharma](https://shriyashsharma.com/about): Background, professional experience, TeamShastra, AI portfolio platform, and AI engineering focus areas.
+
+## Speaking
+- [Speaking](https://shriyashsharma.com/speaking): Internal tech talks and knowledge sessions on React, Next.js, RAG, AI-assisted engineering and frontend architecture.
 
 ## Contact
 - [Contact](https://shriyashsharma.com/contact): Reach Shriyash Sharma about full-time AI Engineer and senior engineering roles (remote or Pune) and speaking.
