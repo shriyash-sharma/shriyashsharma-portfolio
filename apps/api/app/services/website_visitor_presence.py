@@ -72,6 +72,9 @@ def _ist_day_bounds(start: date | None, end: date | None):
     return lo, hi
 
 
+# Shorter stays are bounces and are never stored. Keep in step with
+# PRESENCE_DWELL_MS in the web app.
+MIN_LOGGED_DWELL_SECONDS = 4
 _MAX_DWELL_SECONDS = 7 * 24 * 3600
 _MAX_PAGE_DWELLS = 40
 
@@ -137,7 +140,8 @@ async def record_presence(
     dwell_seconds: int | None = None,
     page_dwells: dict | None = None,
     edge_geo: dict[str, str | None] | None = None,
-) -> WebsiteVisitorPresence:
+) -> WebsiteVisitorPresence | None:
+    """Create or update a visit. Returns None when the stay is too short to log."""
     dwell = _clamp_dwell(dwell_seconds)
     pages = _normalize_page_dwells(page_dwells)
     sid = (client_session_id or "").strip()[:64] or None
@@ -158,6 +162,9 @@ async def record_presence(
             await db.commit()
             await db.refresh(existing)
             return existing
+
+    if dwell < MIN_LOGGED_DWELL_SECONDS:
+        return None
 
     device = parse_visitor_device(user_agent)
     row = WebsiteVisitorPresence(

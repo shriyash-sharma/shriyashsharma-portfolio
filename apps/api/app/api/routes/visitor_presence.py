@@ -33,7 +33,7 @@ async def record_visitor_presence(
     user_agent = request.headers.get("user-agent")
     if is_bot_presence(ip=ip, user_agent=user_agent):
         return
-    await record_presence(
+    row = await record_presence(
         db,
         ip=None if ip == "unknown" else ip,
         user_agent=user_agent,
@@ -47,4 +47,5 @@ async def record_visitor_presence(
         page_dwells=payload.page_dwells,
         edge_geo=get_edge_geo(request),
     )
-    background_tasks.add_task(resolve_pending_presences)
+    if row is not None:
+        background_tasks.add_task(resolve_pending_presences)
