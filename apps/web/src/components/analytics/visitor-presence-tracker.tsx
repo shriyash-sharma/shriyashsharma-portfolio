@@ -6,7 +6,11 @@ import { usePathname } from "next/navigation";
 const PRESENCE_KEY = "ss_visitor_presence_sent_v1";
 const LANDING_PATH_KEY = "ss_visitor_landing_path_v1";
 const SESSION_KEY = "ss_visitor_session_id_v1";
-const PRESENCE_DWELL_MS = 3000;
+/**
+ * Visible time needed before a visit is logged.
+ * Keep in step with MIN_LOGGED_DWELL_SECONDS in the API.
+ */
+const PRESENCE_DWELL_MS = 4000;
 const HEARTBEAT_MS = 15_000;
 
 /** Tab-scoped visible-time clock (survives SPA remounts of this component). */
@@ -211,6 +215,29 @@ function sendPresence(opts?: { beacon?: boolean; forceOpen?: boolean }) {
 
 function pauseVisibleClock() {
   flushActivePage();
+  window.clearTimeout(dwellClock.openTimer);
+}
+
+function startHeartbeat() {
+  if (dwellClock.heartbeatTimer) return;
+  dwellClock.heartbeatTimer = window.setInterval(() => {
+    if (document.visibilityState === "visible") sendPresence();
+  }, HEARTBEAT_MS);
+}
+
+/** Logs the visit once visible time reaches the threshold; hidden time never counts. */
+function scheduleOpen() {
+  window.clearTimeout(dwellClock.openTimer);
+  if (dwellClock.opened || document.visibilityState === "hidden") return;
+  dwellClock.openTimer = window.setTimeout(() => {
+    // Timers can fire a hair early, which would round down to 3 seconds.
+    if (visibleMs() < PRESENCE_DWELL_MS) {
+      scheduleOpen();
+      return;
+    }
+    sendPresence({ forceOpen: true });
+    startHeartbeat();
+  }, Math.max(1, PRESENCE_DWELL_MS - visibleMs()));
 }
 
 function resumeVisibleClock() {
@@ -239,6 +266,7 @@ function ensureDwellTracking() {
     }
     resumeVisibleClock();
     if (dwellClock.opened) sendPresence();
+    else scheduleOpen();
   };
 
   const onPageHide = () => {
@@ -249,22 +277,11 @@ function ensureDwellTracking() {
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pagehide", onPageHide);
 
-  if (!dwellClock.opened) {
-    dwellClock.openTimer = window.setTimeout(() => {
-      if (document.visibilityState === "hidden") return;
-      sendPresence({ forceOpen: true });
-      dwellClock.heartbeatTimer = window.setInterval(() => {
-        if (document.visibilityState === "visible") sendPresence();
-      }, HEARTBEAT_MS);
-    }, PRESENCE_DWELL_MS);
-  } else if (dwellClock.heartbeatTimer == null) {
-    dwellClock.heartbeatTimer = window.setInterval(() => {
-      if (document.visibilityState === "visible") sendPresence();
-    }, HEARTBEAT_MS);
-  }
+  if (dwellClock.opened) startHeartbeat();
+  else scheduleOpen();
 }
 
-/** Once per tab session after ~3s visible stay; heartbeats update per-page dwell. */
+/** Once per tab session after 4s visible stay; heartbeats update per-page dwell. */
 export function VisitorPresenceTracker() {
   const pathname = usePathname();
 
