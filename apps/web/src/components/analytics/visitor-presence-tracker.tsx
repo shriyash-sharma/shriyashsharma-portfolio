@@ -12,10 +12,19 @@ const SESSION_KEY = "ss_visitor_session_id_v1";
  */
 const PRESENCE_DWELL_MS = 4000;
 const HEARTBEAT_MS = 15_000;
+/** Real interaction that proves a person is there. Bots that only load pages never trigger these. */
+const INTERACTION_EVENTS = [
+  "pointerdown",
+  "click",
+  "keydown",
+  "scroll",
+  "touchstart",
+] as const;
 
 /** Tab-scoped visible-time clock (survives SPA remounts of this component). */
 const dwellClock = {
   opened: false,
+  interacted: false,
   accumulatedMs: 0,
   visibleStartedAt: 0,
   currentPath: "",
@@ -225,10 +234,20 @@ function startHeartbeat() {
   }, HEARTBEAT_MS);
 }
 
-/** Logs the visit once visible time reaches the threshold; hidden time never counts. */
+/**
+ * Logs the visit only when the visitor has really interacted (click, tap, key
+ * press or scroll) AND has been visible for the threshold. Quiet page loads,
+ * including most bots, never send anything.
+ */
 function scheduleOpen() {
   window.clearTimeout(dwellClock.openTimer);
-  if (dwellClock.opened || document.visibilityState === "hidden") return;
+  if (
+    dwellClock.opened ||
+    !dwellClock.interacted ||
+    document.visibilityState === "hidden"
+  ) {
+    return;
+  }
   dwellClock.openTimer = window.setTimeout(() => {
     // Timers can fire a hair early, which would round down to 3 seconds.
     if (visibleMs() < PRESENCE_DWELL_MS) {
@@ -238,6 +257,13 @@ function scheduleOpen() {
     sendPresence({ forceOpen: true });
     startHeartbeat();
   }, Math.max(1, PRESENCE_DWELL_MS - visibleMs()));
+}
+
+/** First real interaction marks the tab as a person; then the open timer can run. */
+function noteInteraction() {
+  if (dwellClock.interacted) return;
+  dwellClock.interacted = true;
+  scheduleOpen();
 }
 
 function resumeVisibleClock() {
@@ -276,12 +302,16 @@ function ensureDwellTracking() {
 
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pagehide", onPageHide);
+  // Capture phase so scrolls inside nested containers count too.
+  for (const name of INTERACTION_EVENTS) {
+    window.addEventListener(name, noteInteraction, { passive: true, capture: true });
+  }
 
   if (dwellClock.opened) startHeartbeat();
   else scheduleOpen();
 }
 
-/** Once per tab session after 4s visible stay; heartbeats update per-page dwell. */
+/** Once per tab session after a real interaction and 4s visible stay; heartbeats update per-page dwell. */
 export function VisitorPresenceTracker() {
   const pathname = usePathname();
 
