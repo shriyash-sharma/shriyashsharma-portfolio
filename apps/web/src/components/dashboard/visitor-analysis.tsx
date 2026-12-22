@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { siteConfig } from "@/lib/constants/site";
+import { cn } from "@/lib/utils/cn";
 
 type CountItem = { name: string; count: number };
 
@@ -39,6 +40,29 @@ type VisitorReport = {
   };
   items: VisitorRow[];
   total: number;
+};
+
+type Tone = "neutral" | "green" | "blue" | "amber" | "violet" | "rose";
+
+const TONE_CLASSES: Record<Tone, string> = {
+  neutral:
+    "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-secondary)]",
+  green:
+    "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+  blue: "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-300",
+  amber: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  violet:
+    "border-violet-500/40 bg-violet-500/10 text-violet-600 dark:text-violet-300",
+  rose: "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300",
+};
+
+const STAT_TONE_CLASSES: Record<Tone, string> = {
+  neutral: "text-[var(--color-foreground)]",
+  green: "text-emerald-600 dark:text-emerald-300",
+  blue: "text-sky-600 dark:text-sky-300",
+  amber: "text-amber-700 dark:text-amber-300",
+  violet: "text-violet-600 dark:text-violet-300",
+  rose: "text-rose-600 dark:text-rose-300",
 };
 
 function formatWhen(iso: string) {
@@ -80,29 +104,64 @@ function pageDwellEntries(dwells?: Record<string, number> | null) {
 function Pill({
   label,
   fullText = false,
+  tone = "neutral",
+  href,
 }: {
   label: string;
   fullText?: boolean;
+  tone?: Tone;
+  href?: string;
+}) {
+  const className = cn(
+    "inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+    fullText ? "whitespace-normal break-all" : "truncate",
+    TONE_CLASSES[tone]
+  );
+  if (href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          className,
+          "underline decoration-dotted underline-offset-2 hover:brightness-110"
+        )}
+      >
+        {label}
+      </a>
+    );
+  }
+  return <span className={className}>{label}</span>;
+}
+
+function Stat({
+  label,
+  value,
+  tone = "neutral",
+}: {
+  label: string;
+  value: number | string;
+  tone?: Tone;
 }) {
   return (
     <span
-      className={
-        fullText
-          ? "inline-flex max-w-full whitespace-normal break-all rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-[11px] text-[var(--color-secondary)]"
-          : "inline-flex max-w-full truncate rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-[11px] text-[var(--color-secondary)]"
-      }
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px]",
+        TONE_CLASSES[tone]
+      )}
     >
-      {label}
+      <span className={cn("font-semibold", STAT_TONE_CLASSES[tone])}>{value}</span>
+      <span className="opacity-80">{label}</span>
     </span>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[12px]">
-      <span className="font-semibold text-[var(--color-foreground)]">{value}</span>
-      <span className="text-[var(--color-muted)]">{label}</span>
-    </span>
+    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
+      {children}
+    </p>
   );
 }
 
@@ -160,24 +219,24 @@ export function VisitorAnalysis() {
           Visitors
         </h1>
         <p className="max-w-2xl text-[13px] leading-6 text-[var(--color-secondary)]">
-          Real browsers that stayed ~2s on the public site. Approximate place from IP
-          (not GPS). Crawlers and bounce hits are skipped.
+          Real people who stayed at least 4 seconds and scrolled, clicked or tapped.
+          Approximate place from IP (not GPS). Crawlers and quiet page loads are not
+          stored.
         </p>
       </header>
 
       {summary ? (
         <div className="flex flex-wrap gap-2">
-          <Stat label="Visits" value={summary.total} />
-          <Stat label="Unique IPs" value={summary.unique_ips} />
-          <Stat label="Today" value={summary.today_count} />
-          <Stat label="Last 7 days" value={summary.last_7d_count} />
+          <Stat label="Visits" value={summary.total} tone="blue" />
+          <Stat label="Unique IPs" value={summary.unique_ips} tone="violet" />
+          <Stat label="Today" value={summary.today_count} tone="green" />
+          <Stat label="Last 7 days" value={summary.last_7d_count} tone="amber" />
           {formatDwell(summary.avg_dwell_seconds) ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[12px]">
-              <span className="font-semibold text-[var(--color-foreground)]">
-                {formatDwell(summary.avg_dwell_seconds)}
-              </span>
-              <span className="text-[var(--color-muted)]">avg stay</span>
-            </span>
+            <Stat
+              label="avg stay"
+              value={formatDwell(summary.avg_dwell_seconds)}
+              tone="rose"
+            />
           ) : null}
         </div>
       ) : null}
@@ -197,7 +256,7 @@ export function VisitorAnalysis() {
         />
         <button
           type="submit"
-          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-[13px] text-[var(--color-foreground)]"
+          className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-[13px] text-[var(--color-foreground)] transition-colors hover:border-[var(--color-border-strong)]"
         >
           Search
         </button>
@@ -205,12 +264,15 @@ export function VisitorAnalysis() {
 
       {summary && summary.top_pages?.length > 0 ? (
         <div className="grid gap-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
-            Pages landed on
-          </p>
+          <SectionLabel>Pages landed on</SectionLabel>
           <div className="flex flex-wrap gap-2">
             {summary.top_pages.slice(0, 8).map((item) => (
-              <Pill key={item.name} label={`${item.name} (${item.count})`} />
+              <Pill
+                key={item.name}
+                tone="blue"
+                href={pageUrl(item.name)}
+                label={`${item.name} (${item.count})`}
+              />
             ))}
           </div>
         </div>
@@ -218,12 +280,14 @@ export function VisitorAnalysis() {
 
       {summary && summary.top_landing_sources.length > 0 ? (
         <div className="grid gap-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
-            How they landed
-          </p>
+          <SectionLabel>How they landed</SectionLabel>
           <div className="flex flex-wrap gap-2">
             {summary.top_landing_sources.slice(0, 8).map((item) => (
-              <Pill key={item.name} label={`${item.name} (${item.count})`} />
+              <Pill
+                key={item.name}
+                tone="amber"
+                label={`${item.name} (${item.count})`}
+              />
             ))}
           </div>
         </div>
@@ -231,12 +295,14 @@ export function VisitorAnalysis() {
 
       {summary && summary.top_device_types.length > 0 ? (
         <div className="grid gap-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--color-muted-2)]">
-            Devices
-          </p>
+          <SectionLabel>Devices</SectionLabel>
           <div className="flex flex-wrap gap-2">
             {summary.top_device_types.slice(0, 8).map((item) => (
-              <Pill key={item.name} label={`${item.name} (${item.count})`} />
+              <Pill
+                key={item.name}
+                tone="violet"
+                label={`${item.name} (${item.count})`}
+              />
             ))}
           </div>
         </div>
@@ -263,7 +329,7 @@ export function VisitorAnalysis() {
           return (
             <article
               key={row.id}
-              className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3"
+              className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 transition-colors hover:border-[var(--color-border-strong)]"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -283,23 +349,30 @@ export function VisitorAnalysis() {
                 {row.page_path ? (
                   <Pill
                     fullText
+                    tone="blue"
+                    href={pageUrl(row.page_path)}
                     label={`Landed on: ${pageUrl(row.page_path)}`}
                   />
                 ) : null}
                 {formatDwell(row.dwell_seconds) ? (
-                  <Pill label={`Stayed: ${formatDwell(row.dwell_seconds)}`} />
+                  <Pill
+                    tone="green"
+                    label={`Stayed: ${formatDwell(row.dwell_seconds)}`}
+                  />
                 ) : null}
                 {pageDwellEntries(row.page_dwells).map(([path, seconds]) => (
                   <Pill
                     key={`${row.id}-${path}`}
                     fullText
+                    tone="violet"
+                    href={pageUrl(path)}
                     label={`${pageUrl(path)} · ${formatDwell(seconds)}`}
                   />
                 ))}
                 {row.landing_source ? (
-                  <Pill label={`Landed via: ${row.landing_source}`} />
+                  <Pill tone="amber" label={`Landed via: ${row.landing_source}`} />
                 ) : null}
-                {row.device_type ? <Pill label={row.device_type} /> : null}
+                {row.device_type ? <Pill tone="violet" label={row.device_type} /> : null}
                 {row.device_os ? <Pill label={row.device_os} /> : null}
                 {row.device_browser ? <Pill label={row.device_browser} /> : null}
                 {row.nav_type ? <Pill label={row.nav_type} /> : null}

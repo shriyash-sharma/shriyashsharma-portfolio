@@ -62,6 +62,30 @@ def _human_only_clauses():
     return [has_ua, *not_bot_ua, *not_meta_ip]
 
 
+def _is_bot_visit(ip: str | None, user_agent: str | None) -> bool:
+    """Same rules as _human_only_clauses, applied before anything is stored."""
+    ua = (user_agent or "").strip().lower()
+    if not ua:
+        return True
+    tokens = (
+        "bot",
+        "crawl",
+        "spider",
+        "meta-webindexer",
+        "facebookexternalhit",
+        "meta-external",
+        "bytespider",
+        "semrush",
+        "ahrefs",
+        "python-requests",
+        "python-httpx",
+    )
+    if any(token in ua for token in tokens):
+        return True
+    address = (ip or "").strip()
+    return any(address.startswith(prefix.rstrip("%")) for prefix in _META_IP_PREFIXES)
+
+
 def _ist_day_bounds(start: date | None, end: date | None):
     lo = datetime.combine(start, datetime.min.time(), tzinfo=_IST) if start else None
     hi = (
@@ -141,7 +165,9 @@ async def record_presence(
     page_dwells: dict | None = None,
     edge_geo: dict[str, str | None] | None = None,
 ) -> WebsiteVisitorPresence | None:
-    """Create or update a visit. Returns None when the stay is too short to log."""
+    """Create or update a visit. Returns None for bots and for stays too short to log."""
+    if _is_bot_visit(ip, user_agent):
+        return None
     dwell = _clamp_dwell(dwell_seconds)
     pages = _normalize_page_dwells(page_dwells)
     sid = (client_session_id or "").strip()[:64] or None
