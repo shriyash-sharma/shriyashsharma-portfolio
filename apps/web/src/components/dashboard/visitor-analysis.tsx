@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { siteConfig } from "@/lib/constants/site";
 import { cn } from "@/lib/utils/cn";
+
+/** Visits per request. The list loads the next page when the bottom comes into view. */
+const PAGE_SIZE = 25;
 
 type CountItem = { name: string; count: number };
 
@@ -167,47 +170,97 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 export function VisitorAnalysis() {
   const [report, setReport] = useState<VisitorReport | null>(null);
+  const [items, setItems] = useState<VisitorRow[]>([]);
+  const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async (q?: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ limit: "50", skip: "0" });
-      if (q?.trim()) params.set("search", q.trim());
-      const res = await fetch(`/api/dashboard/visitors?${params}`, {
-        cache: "no-store",
-      });
-      const payload = (await res.json().catch(() => null)) as
-        | VisitorReport
-        | { detail?: string; error?: string }
-        | null;
-      if (!res.ok) {
-        const detail =
-          payload && typeof payload === "object"
-            ? ("detail" in payload && typeof payload.detail === "string"
-                ? payload.detail
-                : "error" in payload && typeof payload.error === "string"
-                  ? payload.error
-                  : null)
-            : null;
-        throw new Error(detail || `Failed to load visitors (${res.status})`);
+  const fetchPage = useCallback(async (q: string, skip: number) => {
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      skip: String(skip),
+    });
+    if (q) params.set("search", q);
+    const res = await fetch(`/api/dashboard/visitors?${params}`, {
+      cache: "no-store",
+    });
+    const payload = (await res.json().catch(() => null)) as
+      | VisitorReport
+      | { detail?: string; error?: string }
+      | null;
+    if (!res.ok) {
+      const detail =
+        payload && typeof payload === "object"
+          ? ("detail" in payload && typeof payload.detail === "string"
+              ? payload.detail
+              : "error" in payload && typeof payload.error === "string"
+                ? payload.error
+                : null)
+          : null;
+      throw new Error(detail || `Failed to load visitors (${res.status})`);
+    }
+    return payload as VisitorReport;
+  }, []);
+
+  /** Loads the first page (and the summary) for a new search or on mount. */
+  const loadFirst = useCallback(
+    async (q?: string) => {
+      const query = q?.trim() ?? "";
+      setLoading(true);
+      setError(null);
+      setActiveQuery(query);
+      try {
+        const page = await fetchPage(query, 0);
+        setReport(page);
+        setItems(page.items);
+        setTotal(page.total);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load visitors");
+      } finally {
+        setLoading(false);
       }
-      setReport(payload as VisitorReport);
+    },
+    [fetchPage]
+  );
+
+  /** Loads the next page when the bottom of the list scrolls into view. */
+  const loadMore = useCallback(async () => {
+    if (loading || loadingMore || items.length >= total) return;
+    setLoadingMore(true);
+    try {
+      const page = await fetchPage(activeQuery, items.length);
+      setItems((prev) => [...prev, ...page.items]);
+      setTotal(page.total);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load visitors");
     } finally {
-      setLoading(false);
+      setLoadingMore(false);
     }
-  }, []);
+  }, [activeQuery, fetchPage, items.length, loading, loadingMore, total]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void loadFirst();
+  }, [loadFirst]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loadMore]);
 
   const summary = report?.summary;
+  const allLoaded = !loading && items.length > 0 && items.length >= total;
 
   return (
     <div className="grid gap-5">
@@ -245,7 +298,7 @@ export function VisitorAnalysis() {
         className="flex flex-wrap gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          void load(search);
+          void loadFirst(search);
         }}
       >
         <input
@@ -312,16 +365,16 @@ export function VisitorAnalysis() {
         <p className="text-[13px] text-red-400">{error}</p>
       ) : null}
 
-      {loading && !report ? (
+      {loading && items.length === 0 ? (
         <p className="text-[13px] text-[var(--color-muted)]">Loading…</p>
       ) : null}
 
-      {!loading && report && report.items.length === 0 ? (
+      {!loading && items.length === 0 && !error ? (
         <p className="text-[13px] text-[var(--color-muted)]">No visits yet.</p>
       ) : null}
 
       <div className="grid gap-2">
-        {(report?.items ?? []).map((row) => {
+        {items.map((row) => {
           const place =
             [row.ip_city, row.ip_region].filter(Boolean).join(", ") ||
             row.place ||
@@ -381,6 +434,16 @@ export function VisitorAnalysis() {
           );
         })}
       </div>
+
+      <div ref={sentinelRef} className="h-px" aria-hidden="true" />
+      {loadingMore ? (
+        <p className="text-center text-[12px] text-[var(--color-muted)]">Loading more…</p>
+      ) : null}
+      {allLoaded ? (
+        <p className="text-center text-[12px] text-[var(--color-muted)]">
+          All {total} visits loaded.
+        </p>
+      ) : null}
     </div>
   );
 }
