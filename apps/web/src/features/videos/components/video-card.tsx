@@ -1,13 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Play } from "lucide-react";
 import type { AiLearningsVideo } from "@/lib/videos/ai-learnings";
+
+/** Sent by a card when it starts playing, so every other card stops. */
+const PLAY_EVENT = "video-card:play";
 
 /**
  * Vertical video card. The YouTube player loads only after a click, so the page
  * stays light and YouTube's player sets nothing until a visitor asks for it.
+ * Only one card plays at a time: a stopped card drops its player and shows its cover.
  */
 export function VideoCard({
   video,
@@ -19,9 +23,28 @@ export function VideoCard({
   /** Use "h3" where the card sits under a section heading. */
   headingLevel?: "h2" | "h3";
 }) {
+  const cardId = useId();
   const [playing, setPlaying] = useState(false);
   // Shorts have a 9:16 cover; other videos do not and fall back to the standard one.
   const [cover, setCover] = useState<"oar2" | "hqdefault">("oar2");
+
+  useEffect(() => {
+    if (!playing) return;
+
+    function stopWhenAnotherPlays(event: Event) {
+      if ((event as CustomEvent<string>).detail !== cardId) {
+        setPlaying(false);
+      }
+    }
+
+    window.addEventListener(PLAY_EVENT, stopWhenAnotherPlays);
+    return () => window.removeEventListener(PLAY_EVENT, stopWhenAnotherPlays);
+  }, [playing, cardId]);
+
+  function play() {
+    window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: cardId }));
+    setPlaying(true);
+  }
 
   return (
     <article className="flex flex-col gap-4">
@@ -37,7 +60,7 @@ export function VideoCard({
         ) : (
           <button
             type="button"
-            onClick={() => setPlaying(true)}
+            onClick={play}
             aria-label={`Play video: ${video.title}`}
             className="group absolute inset-0 h-full w-full cursor-pointer"
           >
