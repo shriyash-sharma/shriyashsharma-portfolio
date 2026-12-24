@@ -62,6 +62,11 @@ const LEARN_LINKS = [
     title: "Glossary",
     description: "Every AI word on this site, explained in one line.",
   },
+  {
+    href: "/videos",
+    title: "Videos",
+    description: "One AI idea per video, in Hinglish, in about a minute.",
+  },
 ];
 
 const SECTION_HEADING =
@@ -162,9 +167,9 @@ export default function AiLabPage() {
             {/* Reading */}
             <section aria-labelledby="ai-lab-reading" className="flex flex-col gap-5">
               <h2 id="ai-lab-reading" className={SECTION_HEADING}>
-                Prefer to read?
+                Prefer to read or watch?
               </h2>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {LEARN_LINKS.map((item) => (
                   <Link
                     key={item.href}

@@ -69,7 +69,7 @@ function contentSecurityPolicy(): string {
       apiOrigin,
       ...(isDev ? ["ws:"] : []),
     ],
-    "frame-src": ["https://vercel.live"],
+    "frame-src": ["https://vercel.live", "https://www.youtube-nocookie.com"],
     "frame-ancestors": ["'self'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
@@ -101,6 +101,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "**.supabase.co" },
       { protocol: "https", hostname: "**.supabase.in" },
+      // Video covers on /videos.
+      { protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" },
     ],
   },
   async headers() {
