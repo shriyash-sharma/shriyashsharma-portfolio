@@ -9,7 +9,16 @@ import type { AiLearningsVideo } from "@/lib/videos/ai-learnings";
  * Vertical video card. The YouTube player loads only after a click, so the page
  * stays light and YouTube's player sets nothing until a visitor asks for it.
  */
-export function VideoCard({ video, priority = false }: { video: AiLearningsVideo; priority?: boolean }) {
+export function VideoCard({
+  video,
+  priority = false,
+  headingLevel: Heading = "h2",
+}: {
+  video: AiLearningsVideo;
+  priority?: boolean;
+  /** Use "h3" where the card sits under a section heading. */
+  headingLevel?: "h2" | "h3";
+}) {
   const [playing, setPlaying] = useState(false);
   // Shorts have a 9:16 cover; other videos do not and fall back to the standard one.
   const [cover, setCover] = useState<"oar2" | "hqdefault">("oar2");
@@ -51,9 +60,9 @@ export function VideoCard({ video, priority = false }: { video: AiLearningsVideo
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <h2 className="text-[17px] !font-bold leading-snug tracking-[-0.01em] text-[var(--color-foreground)]">
+        <Heading className="text-[17px] !font-bold leading-snug tracking-[-0.01em] text-[var(--color-foreground)]">
           {video.title}
-        </h2>
+        </Heading>
         {video.summary ? (
           <p className="text-[13.5px] leading-relaxed text-[var(--color-secondary)]">{video.summary}</p>
         ) : null}
