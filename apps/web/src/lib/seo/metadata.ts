@@ -65,6 +65,12 @@ export const pageSeo = {
       "Internal tech talks and knowledge sessions by Shriyash Sharma on React, Next.js, RAG, AI-assisted engineering, and frontend architecture.",
     path: "/speaking",
   },
+  videos: {
+    title: "AI Videos in Hinglish",
+    description:
+      "Short cartoon videos in Hinglish by Shriyash Sharma, AI Engineer. Each one explains a single AI idea, such as Transformers, for complete beginners.",
+    path: "/videos",
+  },
   contact: {
     title: "Contact",
     description:

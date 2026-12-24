@@ -314,6 +314,32 @@ export function faqPageJsonLd(
   };
 }
 
+/** A YouTube video embedded on /videos: eligible for video rich results. */
+export function videoObjectJsonLd({
+  id,
+  title,
+  description,
+  publishedAt,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  publishedAt: string;
+}): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: title,
+    description,
+    thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    uploadDate: publishedAt,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+    url: `https://www.youtube.com/watch?v=${id}`,
+    isAccessibleForFree: true,
+    author: { "@id": PERSON_ID },
+  };
+}
+
 /** /about — ProfilePage (a schema.org AboutPage subtype for a single person). */
 export function profilePageJsonLd({
   name,
