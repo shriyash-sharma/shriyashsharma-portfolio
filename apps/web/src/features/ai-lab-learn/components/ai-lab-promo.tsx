@@ -41,6 +41,9 @@ export function AiLabPromo({
           <Link href={GLOSSARY_PATH} className="text-[var(--color-secondary)] underline-offset-4 hover:text-[var(--color-foreground)] hover:underline">
             Glossary
           </Link>
+          <Link href="/videos" className="text-[var(--color-secondary)] underline-offset-4 hover:text-[var(--color-foreground)] hover:underline">
+            Videos
+          </Link>
         </nav>
       </div>
       <Link
