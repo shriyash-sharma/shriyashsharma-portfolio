@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils/cn";
 
 /**
  * Footer internal navigation — locale-aware crawlable links to the primary
- * sections (Projects, Case Studies, AI Lab, Blog when it has posts, About, Contact). Strengthens
+ * sections (Projects, Case Studies, AI Lab, Videos, Blog when it has posts, About, Contact). Strengthens
  * site-wide internal linking for SEO.
  */
 export function FooterNav({ showBlog = false }: { showBlog?: boolean }) {

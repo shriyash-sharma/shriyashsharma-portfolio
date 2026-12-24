@@ -9,6 +9,7 @@ type Dictionary = {
     projects: string;
     caseStudies: string;
     aiLab: string;
+    videos: string;
     tools: string;
     blog: string;
     speaking: string;
@@ -51,6 +52,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       projects: "Projects",
       caseStudies: "Case Studies",
       aiLab: "AI Lab",
+      videos: "Videos",
       tools: "Tools",
       blog: "Blog",
       speaking: "Speaking",
@@ -97,6 +99,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       projects: "Proyectos",
       caseStudies: "Casos",
       aiLab: "AI Lab",
+      videos: "Vídeos",
       tools: "Herramientas",
       blog: "Blog",
       speaking: "Charlas",
@@ -143,6 +146,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       projects: "المشاريع",
       caseStudies: "دراسات الحالة",
       aiLab: "AI Lab",
+      videos: "فيديوهات",
       tools: "أدوات",
       blog: "المدونة",
       speaking: "محاضرات",
@@ -189,6 +193,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       projects: "प्रोजेक्ट्स",
       caseStudies: "केस स्टडीज़",
       aiLab: "AI Lab",
+      videos: "वीडियो",
       tools: "टूल्स",
       blog: "ब्लॉग",
       speaking: "वार्ता",
@@ -235,6 +240,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       projects: "Projetos",
       caseStudies: "Estudos",
       aiLab: "AI Lab",
+      videos: "Vídeos",
       tools: "Ferramentas",
       blog: "Blog",
       speaking: "Palestras",
@@ -281,6 +287,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       projects: "Projekte",
       caseStudies: "Fallstudien",
       aiLab: "AI Lab",
+      videos: "Videos",
       tools: "Tools",
       blog: "Blog",
       speaking: "Vorträge",
@@ -327,6 +334,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       projects: "Projets",
       caseStudies: "Études",
       aiLab: "AI Lab",
+      videos: "Vidéos",
       tools: "Outils",
       blog: "Blog",
       speaking: "Conférences",
