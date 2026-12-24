@@ -13,10 +13,12 @@ import { HeroSection } from "@/features/home/components/hero-section";
 import { FeaturedProjectsSection } from "@/features/home/components/featured-projects-section";
 import { CaseStudiesSection } from "@/features/home/components/case-studies-section";
 import { AssistantSection } from "@/features/home/components/assistant-section";
+import { VideosSection } from "@/features/home/components/videos-section";
 import { TechnologiesSection } from "@/features/home/components/technologies-section";
 import { ContactCtaSection } from "@/features/home/components/contact-cta-section";
 import { getCaseStudies } from "@/lib/services/content-service";
 import { getProjects } from "@/lib/services/project-service";
+import { getAiLearningsVideos } from "@/lib/videos/ai-learnings";
 
 export const metadata: Metadata = buildMetadata({ path: "/" });
 
@@ -26,9 +28,10 @@ export const revalidate = 300;
 /** Homepage sections load published CMS content server-side (single source of truth). */
 export default async function HomePage() {
   const backendConfigured = hasBackendUrl();
-  const [projects, caseStudies] = await Promise.all([
+  const [projects, caseStudies, videos] = await Promise.all([
     getProjects(),
     getCaseStudies(),
+    getAiLearningsVideos(),
   ]);
 
   return (
@@ -46,6 +49,7 @@ export default async function HomePage() {
         />
         <AssistantSection />
         <AiLabPromo standalone />
+        <VideosSection videos={videos} />
         <TechnologiesSection />
         <ContactCtaSection />
       </PageShell>

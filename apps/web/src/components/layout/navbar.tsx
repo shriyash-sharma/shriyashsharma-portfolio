@@ -84,7 +84,7 @@ export function Navbar({ showBlog = false }: { showBlog?: boolean }) {
                 href={localizePath(item.href, locale)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative rounded-md px-3 py-2 text-[13px]",
+                  "relative whitespace-nowrap rounded-md px-1.5 py-2 text-[13px] lg:px-3",
                   "transition-colors duration-[140ms]",
                   isActive
                     ? "text-[var(--color-foreground)]"
