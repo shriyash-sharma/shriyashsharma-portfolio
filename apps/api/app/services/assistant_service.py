@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncGenerator
+from typing import TypeGuard, get_args
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +34,12 @@ _SOURCE_TYPE_TO_CONTENT_TYPE: dict[str, ContentType] = {
     "markdown_file": "architecture-note",
     "manual": "article",
 }
+
+_CONTENT_TYPES: frozenset[str] = frozenset(get_args(ContentType))
+
+
+def _is_content_type(value: str | None) -> TypeGuard[ContentType]:
+    return value in _CONTENT_TYPES
 
 
 async def answer_assistant_query(
@@ -182,14 +189,7 @@ def _to_sources(chunks: list[RetrievedChunk]) -> list[SearchSource]:
 
 def _resolve_source_type(chunk: RetrievedChunk) -> ContentType:
     """Prefer CMS content_type over knowledge source_type for citation labels."""
-    if chunk.content_type in {
-        "project",
-        "case-study",
-        "article",
-        "architecture-note",
-        "experiment",
-        "research-log",
-    }:
+    if _is_content_type(chunk.content_type):
         return chunk.content_type
     return _SOURCE_TYPE_TO_CONTENT_TYPE.get(chunk.source_type, "article")
 

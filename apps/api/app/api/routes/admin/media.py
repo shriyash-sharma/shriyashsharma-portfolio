@@ -43,7 +43,9 @@ async def list_media_assets(
     return MediaListResponse(items=[_to_media_read(item) for item in items])
 
 
-@router.post("", response_model=MediaUploadResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", response_model=MediaUploadResponse, status_code=status.HTTP_201_CREATED
+)
 async def upload_media_asset(
     _: CurrentAdminUser,
     file: UploadFile = File(...),

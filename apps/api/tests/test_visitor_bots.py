@@ -1,4 +1,8 @@
-from app.services.visitor_bots import is_bot_presence, is_bot_user_agent, is_meta_crawler_ip
+from app.services.visitor_bots import (
+    is_bot_presence,
+    is_bot_user_agent,
+    is_meta_crawler_ip,
+)
 
 
 def test_meta_webindexer_is_bot() -> None:

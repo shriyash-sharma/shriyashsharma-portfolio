@@ -55,9 +55,7 @@ def build_context_block(
     parts: list[str] = []
     running = 0
     for index, chunk in enumerate(chunks, start=1):
-        heading = (
-            f" — {chunk.heading_path}" if chunk.heading_path else ""
-        )
+        heading = f" — {chunk.heading_path}" if chunk.heading_path else ""
         header = f"[{index}] {chunk.document_title}{heading}"
         block = f"{header}\n{chunk.content}".strip()
         if running + len(block) > max_chars and used:

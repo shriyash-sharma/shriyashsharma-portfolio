@@ -69,7 +69,9 @@ async def run_keepalive_ping_loop(
     any unexpected error so a single bad tick can't silently kill keep-alive.
     """
     if not urls:
-        logger.warning("keepalive_ping enabled but keepalive_ping_urls is empty — skipping")
+        logger.warning(
+            "keepalive_ping enabled but keepalive_ping_urls is empty — skipping"
+        )
         return
 
     logger.info(

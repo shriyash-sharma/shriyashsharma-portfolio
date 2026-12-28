@@ -30,9 +30,7 @@ import threading
 
 # BGE retrieval works best when queries are prefixed with this instruction.
 # Passages (documents/chunks) are embedded without a prefix.
-BGE_QUERY_INSTRUCTION = (
-    "Represent this sentence for searching relevant passages: "
-)
+BGE_QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 

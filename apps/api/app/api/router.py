@@ -8,7 +8,7 @@ Routing intent:
 - Public read paths live beside platform metadata and capability boundaries.
 - Authenticated dashboard operations are isolated under /admin.
 - Search and assistant routes can expose stable contracts before their deeper
-	implementations exist.
+        implementations exist.
 """
 
 from fastapi import APIRouter

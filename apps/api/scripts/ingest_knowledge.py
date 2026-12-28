@@ -71,13 +71,17 @@ _HEADING_RE = re.compile(r"^#\s+(.*?)\s*$", re.MULTILINE)
 async def ingest_cms(service: KnowledgeIngestionService) -> int:
     async with AsyncSessionLocal() as session:
         rows = (
-            await session.execute(
-                select(ContentItem).where(
-                    ContentItem.status == PublishingStatus.PUBLISHED,
-                    ContentItem.ai_indexable.is_(True),
+            (
+                await session.execute(
+                    select(ContentItem).where(
+                        ContentItem.status == PublishingStatus.PUBLISHED,
+                        ContentItem.ai_indexable.is_(True),
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
     written = 0
     for row in rows:

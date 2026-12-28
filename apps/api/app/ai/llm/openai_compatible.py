@@ -79,9 +79,7 @@ class OpenAICompatibleChatProvider(LLMProvider):
                 fallback = message.get(key)
                 if fallback is not None and str(fallback).strip():
                     return str(fallback).strip()
-            raise RuntimeError(
-                f"{self._name} returned empty message content: {data}"
-            )
+            raise RuntimeError(f"{self._name} returned empty message content: {data}")
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError(
                 f"{self._name} returned an unexpected response shape: {data}"

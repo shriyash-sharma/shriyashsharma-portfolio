@@ -10,7 +10,9 @@ from app.db.base import Base, UUIDPrimaryKeyMixin
 class AdminUser(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "admin_users"
 
-    email: Mapped[str] = mapped_column(String(320), unique=True, index=True, nullable=False)
+    email: Mapped[str] = mapped_column(
+        String(320), unique=True, index=True, nullable=False
+    )
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(512), nullable=False)
     roles: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)

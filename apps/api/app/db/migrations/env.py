@@ -8,10 +8,13 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.database_url import prepare_asyncpg_database_url
-from app.db.models import AdminUser
-from app.db.models import ContentItem
-from app.db.models import KnowledgeChunk, KnowledgeDocument
-from app.db.models import WebsiteVisitorPresence
+from app.db.models import (
+    AdminUser,
+    ContentItem,
+    KnowledgeChunk,
+    KnowledgeDocument,
+    WebsiteVisitorPresence,
+)
 
 config = context.config
 settings = get_settings()
@@ -21,11 +24,14 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-_ = ContentItem
-_ = AdminUser
-_ = KnowledgeDocument
-_ = KnowledgeChunk
-_ = WebsiteVisitorPresence
+# Importing the models registers their tables on Base.metadata for autogenerate.
+_REGISTERED_MODELS = (
+    ContentItem,
+    AdminUser,
+    KnowledgeDocument,
+    KnowledgeChunk,
+    WebsiteVisitorPresence,
+)
 
 
 def run_migrations_offline() -> None:

@@ -729,7 +729,13 @@ Agents are fast but they drift, overlap and declare victory early. The value her
 - fixes still come back "partly fixed" and need another loop
 - coordination happens in docs and sheets, not a dedicated tool
 """.strip(),
-        "tags": ["Multi-Agent", "Agentic AI", "AI Coding Agents", "QA Automation", "Orchestration"],
+        "tags": [
+            "Multi-Agent",
+            "Agentic AI",
+            "AI Coding Agents",
+            "QA Automation",
+            "Orchestration",
+        ],
         "categories": ["project", "ai", "delivery"],
         "extra": {
             "stack": "AI coding agents, AI QA agents, reviewer model, staging environments, prompt queue",
@@ -845,7 +851,13 @@ After a real answer, the bot asks "did this help?". Yes closes the chat. No flag
 
 The model was the easy part. The work was in deciding what the bot may read, what it must never say, and when it should step aside. That applies to any RAG system that talks to real customers.
 """.strip(),
-        "tags": ["RAG", "Multilingual", "pgvector", "LLM Guardrails", "Customer Support AI"],
+        "tags": [
+            "RAG",
+            "Multilingual",
+            "pgvector",
+            "LLM Guardrails",
+            "Customer Support AI",
+        ],
         "categories": ["case-study", "ai", "product"],
         "extra": {
             "read_time": "9 min",
@@ -940,7 +952,13 @@ Memory was the other constant fight. A large model plus a web server on a small 
 
 Good RAG is mostly about the inputs and the plumbing: what you embed, how you pick chunks and what you do when something isn't available. Building tools that show those steps made me better at debugging real RAG systems, and it gives learners something to poke at instead of something to memorise.
 """.strip(),
-        "tags": ["RAG", "Open-Source Embeddings", "Semantic Search", "Intent Routing", "AI Education"],
+        "tags": [
+            "RAG",
+            "Open-Source Embeddings",
+            "Semantic Search",
+            "Intent Routing",
+            "AI Education",
+        ],
         "categories": ["case-study", "ai", "education"],
         "extra": {
             "read_time": "7 min",
@@ -1052,7 +1070,13 @@ After each phase, the agent sends a one-line progress message. I read updates in
 
 Multi-agent work is mostly management, not magic. Clear briefs, lanes, gates and independent checks matter more than which model you use. The same habits that make human teams work make agent teams work, and skipping them hurts much faster when the "team" can produce dozens of commits a week.
 """.strip(),
-        "tags": ["Multi-Agent Orchestration", "Agentic AI", "AI QA", "AI Coding Agents", "Software Delivery"],
+        "tags": [
+            "Multi-Agent Orchestration",
+            "Agentic AI",
+            "AI QA",
+            "AI Coding Agents",
+            "Software Delivery",
+        ],
         "categories": ["case-study", "ai", "delivery"],
         "extra": {
             "read_time": "8 min",
@@ -1172,7 +1196,13 @@ Agents are good at gathering and comparing information. They shouldn't be the on
 - the human step adds waiting time by design
 - getting the graph topology right takes several iterations
 """.strip(),
-        "tags": ["Multi-Agent", "LangGraph", "Human-in-the-Loop", "Agent Orchestration", "Checkpointing"],
+        "tags": [
+            "Multi-Agent",
+            "LangGraph",
+            "Human-in-the-Loop",
+            "Agent Orchestration",
+            "Checkpointing",
+        ],
         "categories": ["project", "ai", "enterprise"],
         "extra": {
             "stack": "Python, LangGraph, event-driven services, durable checkpoint store",
@@ -1230,7 +1260,13 @@ Generating one good description is easy. Generating fifty thousand without blowi
 - review queues can become the bottleneck at high volume
 - every new language multiplies review effort
 """.strip(),
-        "tags": ["GenAI", "Content Generation", "LangGraph", "LLM Cost Control", "Human Review"],
+        "tags": [
+            "GenAI",
+            "Content Generation",
+            "LangGraph",
+            "LLM Cost Control",
+            "Human Review",
+        ],
         "categories": ["project", "ai", "enterprise"],
         "extra": {
             "stack": "Python, LangGraph, serverless queues, NoSQL store, hosted LLM platform, React review UI",
@@ -1287,7 +1323,13 @@ In regulated work, "the model said so" is not good enough, and "we think the ven
 - strict validation rejects some answers a human would find usable
 - deployment gates can block releases on paperwork as well as code
 """.strip(),
-        "tags": ["LLM Governance", "Responsible AI", "Data Privacy", "Resilience", "Schema Validation"],
+        "tags": [
+            "LLM Governance",
+            "Responsible AI",
+            "Data Privacy",
+            "Resilience",
+            "Schema Validation",
+        ],
         "categories": ["project", "ai", "enterprise"],
         "extra": {
             "stack": "Python microservices, shared LLM library, infrastructure as code, managed LLM service",
@@ -1375,7 +1417,13 @@ The other challenge was cultural. People expect AI to always produce something. 
 
 Trust in enterprise AI comes from boring guarantees: data stays where it belongs, and every claim has a source. Fluent writing is the easy part.
 """.strip(),
-        "tags": ["RAG", "Re-ranking", "Grounding", "Hallucination Prevention", "Enterprise AI"],
+        "tags": [
+            "RAG",
+            "Re-ranking",
+            "Grounding",
+            "Hallucination Prevention",
+            "Enterprise AI",
+        ],
         "categories": ["case-study", "ai", "enterprise"],
         "extra": {
             "read_time": "7 min",
@@ -1474,7 +1522,13 @@ Keeping agent boundaries clean was the other ongoing effort. It's tempting to le
 
 The best multi-agent systems know their limits. Agents gather, compare and suggest. People decide. Designing that handoff carefully is what makes the system trustworthy enough to use.
 """.strip(),
-        "tags": ["Multi-Agent Orchestration", "LangGraph", "Human-in-the-Loop", "Agentic AI", "AI Evaluation"],
+        "tags": [
+            "Multi-Agent Orchestration",
+            "LangGraph",
+            "Human-in-the-Loop",
+            "Agentic AI",
+            "AI Evaluation",
+        ],
         "categories": ["case-study", "ai", "enterprise"],
         "extra": {
             "read_time": "7 min",
@@ -1572,7 +1626,13 @@ Brand voice was the other challenge. A generic prompt produces generic copy. Tem
 
 At scale, GenAI is less about clever prompts and more about operations: budgets, costs, validation and review. Get those right and the content quality has room to improve. Get them wrong and the project gets shut down over the bill.
 """.strip(),
-        "tags": ["GenAI at Scale", "LLM Cost Control", "Content Generation", "Human Review", "Guardrails"],
+        "tags": [
+            "GenAI at Scale",
+            "LLM Cost Control",
+            "Content Generation",
+            "Human Review",
+            "Guardrails",
+        ],
         "categories": ["case-study", "ai", "enterprise"],
         "extra": {
             "read_time": "8 min",
@@ -1667,7 +1727,13 @@ Testing failure paths was the other big effort. Timeouts, malformed output, vali
 
 Responsible AI is mostly plumbing. The policies only mean something when the code refuses to run without them.
 """.strip(),
-        "tags": ["LLM Governance", "Responsible AI", "Zero Data Retention", "Circuit Breaker", "Output Validation"],
+        "tags": [
+            "LLM Governance",
+            "Responsible AI",
+            "Zero Data Retention",
+            "Circuit Breaker",
+            "Output Validation",
+        ],
         "categories": ["case-study", "ai", "enterprise"],
         "extra": {
             "read_time": "6 min",

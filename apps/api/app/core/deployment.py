@@ -27,7 +27,5 @@ def validate_deployment_settings(settings: Settings) -> None:
 
     if issues:
         raise RuntimeError(
-            "Unsafe configuration for "
-            f"{settings.app_env}: "
-            + "; ".join(issues)
+            f"Unsafe configuration for {settings.app_env}: " + "; ".join(issues)
         )

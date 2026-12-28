@@ -23,6 +23,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+# Bump when chunk_markdown gives different output for the same text. It is part
+# of each document's hash, so the next ingestion re-chunks unchanged documents.
+CHUNKER_VERSION = "1"
+
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 _FENCE_RE = re.compile(r"^```")
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9])")
@@ -71,7 +75,11 @@ def chunk_markdown(
             overlap_chars=overlap_chars,
             overlap_on_word_boundary=overlap_on_word_boundary,
         ):
-            if len(piece) < min_chars and chunks and chunks[-1].heading_path == heading_path:
+            if (
+                len(piece) < min_chars
+                and chunks
+                and chunks[-1].heading_path == heading_path
+            ):
                 # Glue tiny tails onto the previous chunk so we do not embed
                 # near-empty fragments that pollute retrieval.
                 previous = chunks.pop()
@@ -135,7 +143,7 @@ def _overlap_tail(previous: str, overlap_chars: int, *, on_word_boundary: bool) 
         space = re.search(r"\s", tail)
         if space is None:
             return tail
-        tail = tail[space.end():]
+        tail = tail[space.end() :]
     return tail.lstrip()
 
 

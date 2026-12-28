@@ -3,8 +3,10 @@
 Given a logical source document (CMS row, markdown file on disk, …) this
 service:
 
-1. Hashes the canonical text. If the hash matches an existing
-   ``knowledge_documents`` row the call is a no-op (idempotent ingestion).
+1. Hashes the canonical text together with the index settings (chunker
+   version, chunk size, overlap, embedding model). If the hash matches an
+   existing ``knowledge_documents`` row the call is a no-op (idempotent
+   ingestion).
 2. Chunks the text with the markdown-aware splitter.
 3. Embeds all chunks in one provider call.
 4. Replaces any prior chunks for the document and inserts the new ones in
@@ -25,8 +27,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.embeddings.base import EmbeddingProvider
-from app.ai.ingestion.chunking import chunk_markdown
-from app.core.config import get_settings
+from app.ai.ingestion.chunking import CHUNKER_VERSION, chunk_markdown
+from app.core.config import Settings, get_settings
 from app.db.models.knowledge import (
     KnowledgeChunk,
     KnowledgeDocument,
@@ -66,7 +68,7 @@ class KnowledgeIngestionService:
         self._settings = get_settings()
 
     async def ingest(self, document: SourceDocument) -> IngestionResult:
-        content_hash = _hash(document.text)
+        content_hash = _content_hash(document.text, self._settings)
 
         existing = await self._session.scalar(
             select(KnowledgeDocument).where(
@@ -97,8 +99,7 @@ class KnowledgeIngestionService:
             # The original `chunk.content` is what we store and show as the
             # citation excerpt — only the embedding input is enriched.
             embed_inputs = [
-                _build_embedding_input(document.title, chunk)
-                for chunk in chunks
+                _build_embedding_input(document.title, chunk) for chunk in chunks
             ]
             chunks_payload = await self._embeddings.embed_many(embed_inputs)
 
@@ -149,8 +150,22 @@ class KnowledgeIngestionService:
         )
 
 
-def _hash(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def _content_hash(text: str, settings: Settings) -> str:
+    """Hash everything that decides what gets stored for a document.
+
+    With the text alone, a new chunk size or embedding model would never reach
+    unchanged documents, and retrieval would keep using the old chunks.
+    """
+    index_settings = ":".join(
+        (
+            CHUNKER_VERSION,
+            str(settings.rag_chunk_size),
+            str(settings.rag_chunk_overlap),
+            settings.embedding_model,
+            str(settings.embedding_dimensions),
+        )
+    )
+    return hashlib.sha256(f"{index_settings}\n{text}".encode()).hexdigest()
 
 
 def _build_embedding_input(title: str, chunk: Any) -> str:

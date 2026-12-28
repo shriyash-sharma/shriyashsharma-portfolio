@@ -22,9 +22,7 @@ def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
             dimensions=settings.embedding_dimensions,
             base_url=settings.openai_base_url,
         )
-    raise RuntimeError(
-        f"Unsupported embedding provider: {settings.embedding_provider}"
-    )
+    raise RuntimeError(f"Unsupported embedding provider: {settings.embedding_provider}")
 
 
 @lru_cache

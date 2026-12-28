@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+from typing import Any
 
 import httpx
 
@@ -23,7 +24,7 @@ def public_ip(ip: str | None) -> str | None:
     return None if not addr.is_global else str(addr)
 
 
-def text_field(data: dict, key: str) -> str | None:
+def text_field(data: dict[str, Any], key: str) -> str | None:
     value = data.get(key)
     return value.strip()[:128] or None if isinstance(value, str) else None
 
@@ -46,7 +47,7 @@ def _normalize(
     }
 
 
-async def _get_json(url: str) -> dict | None:
+async def _get_json(url: str) -> dict[str, Any] | None:
     try:
         async with httpx.AsyncClient(timeout=_LOOKUP_TIMEOUT) as client:
             resp = await client.get(url, headers={"User-Agent": _USER_AGENT})

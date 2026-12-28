@@ -7,10 +7,9 @@ Create Date: 2026-05-08 00:00:00.000000
 
 from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision: str = "0002_create_admin_users"
 down_revision: str | None = "0001_create_content_items"
@@ -38,7 +37,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("email"),
     )
-    op.create_index(op.f("ix_admin_users_email"), "admin_users", ["email"], unique=False)
+    op.create_index(
+        op.f("ix_admin_users_email"), "admin_users", ["email"], unique=False
+    )
 
 
 def downgrade() -> None:

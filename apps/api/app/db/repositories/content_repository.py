@@ -13,10 +13,9 @@ Design decisions:
     editorial workflows, and future retrieval/indexing pipelines.
 """
 
-from uuid import UUID
-
 import re
 from datetime import UTC, datetime
+from uuid import UUID
 
 from sqlalchemy import Select, String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -196,10 +195,7 @@ class ContentRepository:
             .group_by(ContentItem.status)
         )
         result = await self.session.execute(statement)
-        return {
-            row[0].value: int(row[1])
-            for row in result.all()
-        }
+        return {row[0].value: int(row[1]) for row in result.all()}
 
     def _filtered_select(
         self,

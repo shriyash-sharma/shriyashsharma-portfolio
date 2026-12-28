@@ -10,16 +10,15 @@ import re
 import ssl
 
 import certifi
-
-from app.core.config import get_settings
-
 from sqlalchemy.engine import make_url
 from sqlalchemy.engine.url import URL
+
+from app.core.config import get_settings
 
 _SCHEME_RE = re.compile(r"^postgresql(\+asyncpg)?://", re.IGNORECASE)
 
 
-def _parse_authority(authority: str) -> tuple[str, str | None, str, str]:
+def _parse_authority(authority: str) -> tuple[str, str | None, str, str, int]:
     """Split ``user:password@host:port/database`` using the last ``@``."""
     at_index = authority.rfind("@")
     if at_index == -1:
@@ -45,9 +44,7 @@ def _parse_authority(authority: str) -> tuple[str, str | None, str, str]:
             raise ValueError("Invalid IPv6 host in DATABASE_URL")
         host = host_port[1:host_end]
         port = (
-            int(host_port[host_end + 2 :])
-            if host_port[host_end + 1] == ":"
-            else 5432
+            int(host_port[host_end + 2 :]) if host_port[host_end + 1] == ":" else 5432
         )
     elif ":" in host_port:
         host, port_str = host_port.rsplit(":", 1)
@@ -95,7 +92,9 @@ def prepare_asyncpg_database_url(database_url: str) -> tuple[str, dict[str, obje
     """Return a URL and connect_args suitable for create_async_engine(asyncpg)."""
     match = _SCHEME_RE.match(database_url)
     if not match:
-        raise ValueError("DATABASE_URL must start with postgresql:// or postgresql+asyncpg://")
+        raise ValueError(
+            "DATABASE_URL must start with postgresql:// or postgresql+asyncpg://"
+        )
 
     remainder = database_url[match.end() :]
     query_string = ""
@@ -114,9 +113,12 @@ def prepare_asyncpg_database_url(database_url: str) -> tuple[str, dict[str, obje
 
     connect_args: dict[str, object] = {}
     sslmode = query.pop("sslmode", None)
-    needs_ssl = sslmode in ("require", "verify-ca", "verify-full", "prefer") or _is_supabase_host(
-        host
-    )
+    needs_ssl = sslmode in (
+        "require",
+        "verify-ca",
+        "verify-full",
+        "prefer",
+    ) or _is_supabase_host(host)
     if needs_ssl:
         connect_args["ssl"] = _build_ssl_context(host)
 

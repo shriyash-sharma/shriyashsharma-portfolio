@@ -9,7 +9,7 @@ flow so the same authorization checks work across direct API access and the web
 application's same-origin proxy routes.
 """
 
-from typing import Annotated, cast
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 
@@ -60,8 +60,7 @@ CurrentAdminUser = Annotated[AdminUser, Depends(require_admin_user)]
 
 
 def require_admin_role(user: AdminUser, role: str) -> AdminUser:
-    roles = cast(list[str], user.roles)
-    if role not in roles:
+    if role not in user.roles:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Insufficient permissions",

@@ -55,9 +55,7 @@ class KnowledgeDocument(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("ix_knowledge_documents_source_type", "source_type"),
     )
 
-    source_type: Mapped[KnowledgeSourceType] = mapped_column(
-        String(32), nullable=False
-    )
+    source_type: Mapped[KnowledgeSourceType] = mapped_column(String(32), nullable=False)
     # For CONTENT_ITEM: stringified UUID. For MARKDOWN_FILE: repo-relative path.
     source_id: Mapped[str] = mapped_column(String(500), nullable=False)
     title: Mapped[str] = mapped_column(String(300), nullable=False)
@@ -69,7 +67,7 @@ class KnowledgeDocument(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         "metadata", JSONB, default=dict, nullable=False
     )
 
-    chunks: Mapped[list["KnowledgeChunk"]] = relationship(
+    chunks: Mapped[list[KnowledgeChunk]] = relationship(
         back_populates="document",
         cascade="all, delete-orphan",
         passive_deletes=True,
@@ -78,9 +76,7 @@ class KnowledgeDocument(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class KnowledgeChunk(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "knowledge_chunks"
-    __table_args__ = (
-        Index("ix_knowledge_chunks_document_id", "document_id"),
-    )
+    __table_args__ = (Index("ix_knowledge_chunks_document_id", "document_id"),)
 
     document_id: Mapped[UUID] = mapped_column(
         ForeignKey("knowledge_documents.id", ondelete="CASCADE"),

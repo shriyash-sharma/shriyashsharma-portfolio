@@ -39,6 +39,21 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]
 
+[tool.ruff.lint.per-file-ignores]
+# Seed content is long-form prose stored as string literals.
+"scripts/seed_content.py" = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares request parameters through these calls in default values.
+extend-immutable-calls = [
+  "fastapi.Depends",
+  "fastapi.File",
+  "fastapi.Form",
+  "fastapi.Query",
+  "fastapi.Header",
+  "fastapi.Cookie",
+]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
@@ -49,6 +64,12 @@ strict = true
 warn_return_any = true
 warn_unused_configs = true
 plugins = ["pydantic.mypy"]
+
+# These packages ship without type information. sentence-transformers is an
+# optional dependency group, so it is not installed in every environment.
+[[tool.mypy.overrides]]
+module = ["pgvector.*", "sentence_transformers.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

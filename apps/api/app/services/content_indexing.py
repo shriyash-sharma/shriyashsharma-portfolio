@@ -43,7 +43,9 @@ def _is_indexable(item: ContentItem) -> bool:
     return item.status == PublishingStatus.PUBLISHED and bool(item.ai_indexable)
 
 
-async def _remove_content_from_index(session: AsyncSession, content_id: UUID | str) -> bool:
+async def _remove_content_from_index(
+    session: AsyncSession, content_id: UUID | str
+) -> bool:
     """Delete the knowledge document (and, via cascade, its chunks) for a
     content item. Returns ``True`` if a document was removed."""
     document = await session.scalar(
@@ -174,12 +176,16 @@ async def purge_orphan_index_documents(session: AsyncSession) -> dict[str, int]:
 
     # 1. Orphaned CMS-sourced documents (content row no longer exists).
     cms_docs = (
-        await session.execute(
-            select(KnowledgeDocument).where(
-                KnowledgeDocument.source_type == KnowledgeSourceType.CONTENT_ITEM
+        (
+            await session.execute(
+                select(KnowledgeDocument).where(
+                    KnowledgeDocument.source_type == KnowledgeSourceType.CONTENT_ITEM
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for doc in cms_docs:
         exists = await session.scalar(
             select(ContentItem.id).where(ContentItem.id == doc.source_id)
@@ -195,12 +201,16 @@ async def purge_orphan_index_documents(session: AsyncSession) -> dict[str, int]:
     #    the narrowed scope. The CLI script remains the only writer of
     #    ``MARKDOWN_FILE`` rows, so this is safe to delete here.
     md_docs = (
-        await session.execute(
-            select(KnowledgeDocument).where(
-                KnowledgeDocument.source_type == KnowledgeSourceType.MARKDOWN_FILE
+        (
+            await session.execute(
+                select(KnowledgeDocument).where(
+                    KnowledgeDocument.source_type == KnowledgeSourceType.MARKDOWN_FILE
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for doc in md_docs:
         await session.delete(doc)
         removed_docs += 1

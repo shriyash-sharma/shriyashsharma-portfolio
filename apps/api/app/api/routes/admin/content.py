@@ -40,6 +40,13 @@ from app.services.content_indexing import (
 
 router = APIRouter(prefix="/admin/content", tags=["admin-content"])
 
+_PUBLISHING_STATUSES: tuple[PublishingStatus, ...] = (
+    "draft",
+    "review",
+    "published",
+    "archived",
+)
+
 
 @router.get("/{content_type}", response_model=ContentListResponse)
 async def admin_content_list(
@@ -83,7 +90,7 @@ async def admin_content_overview(
     )
     normalized_counts = [
         ContentStatusCount(status=status_key, total=counts.get(status_key, 0))
-        for status_key in ("draft", "review", "published", "archived")
+        for status_key in _PUBLISHING_STATUSES
     ]
     return AdminContentOverviewResponse(
         counts=normalized_counts,

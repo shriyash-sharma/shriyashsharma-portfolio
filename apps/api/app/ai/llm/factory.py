@@ -17,9 +17,7 @@ from app.core.config import Settings, get_settings
 def build_llm_provider(settings: Settings) -> LLMProvider:
     if settings.llm_provider == "groq":
         if settings.groq_api_key is None:
-            raise RuntimeError(
-                "GROQ_API_KEY is required when llm_provider='groq'."
-            )
+            raise RuntimeError("GROQ_API_KEY is required when llm_provider='groq'.")
         return OpenAICompatibleChatProvider(
             name="groq",
             api_key=settings.groq_api_key.get_secret_value(),
@@ -29,9 +27,7 @@ def build_llm_provider(settings: Settings) -> LLMProvider:
 
     if settings.llm_provider == "openai":
         if settings.openai_api_key is None:
-            raise RuntimeError(
-                "OPENAI_API_KEY is required when llm_provider='openai'."
-            )
+            raise RuntimeError("OPENAI_API_KEY is required when llm_provider='openai'.")
         return OpenAICompatibleChatProvider(
             name="openai",
             api_key=settings.openai_api_key.get_secret_value(),

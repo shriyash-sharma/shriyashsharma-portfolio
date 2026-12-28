@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from app.ai.embeddings.base import EmbeddingProvider
 from app.ai.embeddings.factory import (
     get_embedding_provider,
     get_local_embedding_provider,
@@ -259,7 +260,13 @@ async def run_rag_explorer(
 
     async def _resolve_embedding_state(
         should_use_openai: bool,
-    ) -> tuple[object, str, str, _CachedDocEmbeddings | None, list[float] | None]:
+    ) -> tuple[
+        EmbeddingProvider,
+        str,
+        str,
+        _CachedDocEmbeddings | None,
+        list[float] | None,
+    ]:
         embeddings_provider = (
             get_embedding_provider()
             if should_use_openai
@@ -457,9 +464,7 @@ async def run_rag_explorer(
     )
 
     # --- Step 6: Prompt construction ----------------------------------------
-    context_parts = [
-        f"[{item.rank}] {item.content}".strip() for item in retrieved
-    ]
+    context_parts = [f"[{item.rank}] {item.content}".strip() for item in retrieved]
     context_block = (
         "CONTEXT:\n\n" + "\n\n---\n\n".join(context_parts)
         if context_parts

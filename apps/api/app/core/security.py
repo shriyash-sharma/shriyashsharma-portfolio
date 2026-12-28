@@ -66,7 +66,9 @@ def verify_password(password: str, password_hash: str) -> bool:
     return hmac.compare_digest(_b64url_encode(digest), expected)
 
 
-def create_admin_access_token(*, user_id: UUID, email: str, roles: Sequence[str]) -> str:
+def create_admin_access_token(
+    *, user_id: UUID, email: str, roles: Sequence[str]
+) -> str:
     now = datetime.now(UTC)
     expires_at = now + timedelta(minutes=get_settings().admin_session_ttl_minutes)
     payload = {
