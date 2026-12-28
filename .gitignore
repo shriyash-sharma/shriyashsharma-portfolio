@@ -28,3 +28,7 @@ backups/
 
 # Editor local history (keep on disk, never commit)
 .history/
+
+# Claude Code (personal settings; the shared .claude files are committed)
+.claude/settings.local.json
+CLAUDE.local.md

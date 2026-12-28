@@ -1,0 +1,78 @@
+[
+  {
+    "question": "Why did you build the RAG pipeline by hand instead of using LangChain?",
+    "expected_sources": ["ADR 0010"]
+  },
+  {
+    "question": "How does login work for the admin dashboard?",
+    "expected_sources": ["Auth Architecture", "ADR 0005"]
+  },
+  {
+    "question": "Why does the browser call the API through Next.js routes instead of calling FastAPI directly?",
+    "expected_sources": ["ADR 0006"]
+  },
+  {
+    "question": "Why did you choose FastAPI for the backend?",
+    "expected_sources": ["ADR 0002"]
+  },
+  {
+    "question": "Why is the backend async with SQLAlchemy?",
+    "expected_sources": ["ADR 0003", "ADR 0009"]
+  },
+  {
+    "question": "Why is the platform a monorepo?",
+    "expected_sources": ["ADR 0001"]
+  },
+  {
+    "question": "Where are uploaded images and media files stored?",
+    "expected_sources": ["ADR 0007"]
+  },
+  {
+    "question": "How does the site handle content in more than one language?",
+    "expected_sources": ["ADR 0008"]
+  },
+  {
+    "question": "How is the website and API deployed?",
+    "expected_sources": ["Deployment Architecture"]
+  },
+  {
+    "question": "How are documents chunked and embedded for the assistant?",
+    "expected_sources": ["AI / RAG Architecture", "RAG End-to-End Guide"]
+  },
+  {
+    "question": "How does content get from the dashboard to the public pages?",
+    "expected_sources": ["Content pipeline", "CMS and Content Architecture"]
+  },
+  {
+    "question": "What are the known limitations of this platform?",
+    "expected_sources": ["Current Limitations"]
+  },
+  {
+    "question": "How does TeamShastra keep working without an internet connection?",
+    "expected_sources": ["TeamShastra"]
+  },
+  {
+    "question": "How do you keep one client's confidential documents separate from another's in RAG?",
+    "expected_sources": ["confidential"]
+  },
+  {
+    "question": "How do you control the cost of generating product content with LLMs?",
+    "expected_sources": ["GenAI content"]
+  },
+  {
+    "question": "How does the support bot answer questions written in Hinglish?",
+    "expected_sources": ["multilingual RAG"]
+  },
+  {
+    "question": "When should an AI agent stop and ask a human to decide?",
+    "expected_sources": ["Human-in-the-loop"]
+  },
+  {
+    "question": "How did you use AI coding agents and QA agents to ship a real product?",
+    "expected_sources": ["coding and QA agents", "build and QA pipeline"]
+  },
+  {
+    "question": "How do you make LLM calls safe in a regulated industry?",
+    "expected_sources": ["governance layer"]
+  }
+]
