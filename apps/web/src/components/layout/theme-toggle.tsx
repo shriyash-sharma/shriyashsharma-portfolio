@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
@@ -19,25 +19,31 @@ function syncThemeColorMeta(theme: Theme) {
     });
 }
 
+function readTheme(): Theme {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
 /**
  * Light is the default theme (<html data-theme="light"> is rendered by the
  * root layout). Choosing dark sets data-theme="dark" and remembers it.
+ * The data-theme attribute is the source of truth; this component reads it.
  */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const theme = useSyncExternalStore(subscribeToTheme, readTheme, () => "light" as const);
 
   useEffect(() => {
-    const current: Theme =
-      document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    setTheme(current);
-    syncThemeColorMeta(current);
-  }, []);
+    syncThemeColorMeta(theme);
+  }, [theme]);
 
   function toggle() {
     const next: Theme = theme === "light" ? "dark" : "light";
-    setTheme(next);
     document.documentElement.dataset.theme = next;
-    syncThemeColorMeta(next);
 
     try {
       localStorage.setItem(STORAGE_KEY, next);

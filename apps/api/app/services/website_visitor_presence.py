@@ -5,10 +5,12 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.db.models.website_visitor_presence import WebsiteVisitorPresence
 from app.db.session import AsyncSessionLocal
@@ -53,7 +55,7 @@ _META_IP_PREFIXES = (
 )
 
 
-def _human_only_clauses():
+def _human_only_clauses() -> list[ColumnElement[bool]]:
     ua = WebsiteVisitorPresence.user_agent
     ip = WebsiteVisitorPresence.ip_address
     not_bot_ua = [~ua.ilike(fragment) for fragment in _BOT_UA_FRAGMENTS]
@@ -86,7 +88,9 @@ def _is_bot_visit(ip: str | None, user_agent: str | None) -> bool:
     return any(address.startswith(prefix.rstrip("%")) for prefix in _META_IP_PREFIXES)
 
 
-def _ist_day_bounds(start: date | None, end: date | None):
+def _ist_day_bounds(
+    start: date | None, end: date | None
+) -> tuple[datetime | None, datetime | None]:
     lo = datetime.combine(start, datetime.min.time(), tzinfo=_IST) if start else None
     hi = (
         datetime.combine(end + timedelta(days=1), datetime.min.time(), tzinfo=_IST)
@@ -111,7 +115,7 @@ def _clamp_dwell(dwell_seconds: int | None) -> int:
     return max(0, min(value, _MAX_DWELL_SECONDS))
 
 
-def _normalize_page_dwells(raw: dict | None) -> dict[str, int] | None:
+def _normalize_page_dwells(raw: dict[str, Any] | None) -> dict[str, int] | None:
     if not isinstance(raw, dict) or not raw:
         return None
     cleaned: dict[str, int] = {}
@@ -129,7 +133,7 @@ def _normalize_page_dwells(raw: dict | None) -> dict[str, int] | None:
 
 
 def _merge_page_dwells(
-    existing: dict | None, incoming: dict[str, int] | None
+    existing: dict[str, Any] | None, incoming: dict[str, int] | None
 ) -> dict[str, int] | None:
     if not incoming:
         return existing if isinstance(existing, dict) else None
@@ -162,10 +166,13 @@ async def record_presence(
     nav_type: str | None = None,
     client_session_id: str | None = None,
     dwell_seconds: int | None = None,
-    page_dwells: dict | None = None,
+    page_dwells: dict[str, Any] | None = None,
     edge_geo: dict[str, str | None] | None = None,
 ) -> WebsiteVisitorPresence | None:
-    """Create or update a visit. Returns None for bots and for stays too short to log."""
+    """Create or update a visit.
+
+    Returns None for bots and for stays too short to log.
+    """
     if _is_bot_visit(ip, user_agent):
         return None
     dwell = _clamp_dwell(dwell_seconds)
@@ -291,9 +298,9 @@ def _fill_device_from_ua(row: WebsiteVisitorPresence) -> bool:
 
 async def _top_counts(
     db: AsyncSession,
-    column,
+    column: InstrumentedAttribute[str | None],
     *,
-    clauses: list,
+    clauses: list[ColumnElement[bool]],
     limit: int = 10,
 ) -> list[WebsiteVisitorCountItem]:
     result = await db.execute(

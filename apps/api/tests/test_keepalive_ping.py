@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import httpx
+import pytest
 
 from app.services.keepalive_ping import (
     parse_keepalive_urls,
@@ -25,7 +26,9 @@ def test_parse_keepalive_urls_empty_string() -> None:
     assert parse_keepalive_urls("") == []
 
 
-async def test_ping_once_hits_every_url_and_survives_failures(caplog) -> None:
+async def test_ping_once_hits_every_url_and_survives_failures(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     calls: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -62,7 +65,9 @@ async def test_run_keepalive_ping_loop_noop_when_no_urls() -> None:
     )
 
 
-async def test_run_keepalive_ping_loop_is_cancellable(monkeypatch) -> None:
+async def test_run_keepalive_ping_loop_is_cancellable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import app.services.keepalive_ping as module
 
     # Skip the real 10s pre-ping delay so this test runs fast.
@@ -77,7 +82,7 @@ async def test_run_keepalive_ping_loop_is_cancellable(monkeypatch) -> None:
     monkeypatch.setattr(module, "ping_once", fake_ping_once)
 
     task = asyncio.create_task(
-        run_keepalive_ping_loop(["https://example.com/health"], interval_seconds=0.01)
+        run_keepalive_ping_loop(["https://example.com/health"], interval_seconds=0)
     )
     await asyncio.sleep(0.1)
     task.cancel()

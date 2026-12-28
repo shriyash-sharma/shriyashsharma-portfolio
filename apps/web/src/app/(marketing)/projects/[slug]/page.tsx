@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLdScript } from "@/components/seo/json-ld-script";
 import { PublicProjectDetail } from "@/components/content/public-project-detail";
@@ -70,12 +71,12 @@ export default async function ProjectPage({ params }: RouteContext) {
               Try again shortly or return to the projects index.
             </p>
             <div className="mt-6">
-              <a
+              <Link
                 href="/projects"
                 className="font-mono text-[12px] uppercase tracking-[0.14em] text-[var(--color-foreground)] underline underline-offset-4"
               >
                 Back to projects
-              </a>
+              </Link>
             </div>
           </div>
         </Section>

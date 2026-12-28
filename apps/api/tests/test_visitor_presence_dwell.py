@@ -9,7 +9,9 @@ from app.db.models.website_visitor_presence import WebsiteVisitorPresence
 from app.services.website_visitor_presence import record_presence
 
 
-def _record(dwell: int | None, existing: WebsiteVisitorPresence | None = None):
+def _record(
+    dwell: int | None, existing: WebsiteVisitorPresence | None = None
+) -> tuple[WebsiteVisitorPresence | None, MagicMock]:
     db = MagicMock()
     db.scalar = AsyncMock(return_value=existing)
     db.commit = AsyncMock()

@@ -23,18 +23,22 @@ import { Sparkles } from "lucide-react";
 import { useAssistant } from "@/features/assistant/context";
 import { cn } from "@/lib/utils/cn";
 
+const subscribeNever = () => () => {};
+
+function platformShortcutLabel() {
+  return /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+}
+
 export function AssistantLauncher({ className }: { className?: string }) {
   const { isOpen, openDrawer } = useAssistant();
   const reduced = useReducedMotion();
 
-  // Detect platform so the shortcut chip uses the right glyph.
-  const [shortcutLabel, setShortcutLabel] = React.useState("Ctrl K");
-  React.useEffect(() => {
-    const isMac =
-      typeof navigator !== "undefined" &&
-      /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-    setShortcutLabel(isMac ? "⌘ K" : "Ctrl K");
-  }, []);
+  // The server renders "Ctrl K"; the browser swaps in the platform's glyph.
+  const shortcutLabel = React.useSyncExternalStore(
+    subscribeNever,
+    platformShortcutLabel,
+    () => "Ctrl K"
+  );
 
   return (
     <AnimatePresence>

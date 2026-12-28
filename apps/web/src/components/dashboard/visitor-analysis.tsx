@@ -206,7 +206,18 @@ export function VisitorAnalysis() {
     return payload as VisitorReport;
   }, []);
 
-  /** Loads the first page (and the summary) for a new search or on mount. */
+  /** Shows the first page and the summary that comes with it. */
+  const showFirstPage = useCallback((page: VisitorReport) => {
+    setReport(page);
+    setItems(page.items);
+    setTotal(page.total);
+  }, []);
+
+  const showLoadError = useCallback((err: unknown) => {
+    setError(err instanceof Error ? err.message : "Failed to load visitors");
+  }, []);
+
+  /** Starts a new search from the first page. */
   const loadFirst = useCallback(
     async (q?: string) => {
       const query = q?.trim() ?? "";
@@ -214,17 +225,14 @@ export function VisitorAnalysis() {
       setError(null);
       setActiveQuery(query);
       try {
-        const page = await fetchPage(query, 0);
-        setReport(page);
-        setItems(page.items);
-        setTotal(page.total);
+        showFirstPage(await fetchPage(query, 0));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load visitors");
+        showLoadError(err);
       } finally {
         setLoading(false);
       }
     },
-    [fetchPage]
+    [fetchPage, showFirstPage, showLoadError]
   );
 
   /** Loads the next page when the bottom of the list scrolls into view. */
@@ -242,9 +250,25 @@ export function VisitorAnalysis() {
     }
   }, [activeQuery, fetchPage, items.length, loading, loadingMore, total]);
 
+  // State starts as loading, so the first load only sets state once the fetch settles.
   useEffect(() => {
-    void loadFirst();
-  }, [loadFirst]);
+    let current = true;
+    fetchPage("", 0)
+      .then(
+        (page) => {
+          if (current) showFirstPage(page);
+        },
+        (err: unknown) => {
+          if (current) showLoadError(err);
+        }
+      )
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [fetchPage, showFirstPage, showLoadError]);
 
   useEffect(() => {
     const el = sentinelRef.current;
