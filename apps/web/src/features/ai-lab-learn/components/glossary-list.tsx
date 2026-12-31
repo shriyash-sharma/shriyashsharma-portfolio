@@ -42,7 +42,7 @@ export function GlossaryList({ terms }: { terms: GlossaryTerm[] }) {
                     href={t.href}
                     className="whitespace-nowrap font-medium text-[var(--color-foreground)] underline decoration-[var(--color-border-strong)] underline-offset-4"
                   >
-                    Learn more
+                    Learn more<span className="sr-only"> about {t.term}</span>
                   </Link>
                 </>
               ) : null}

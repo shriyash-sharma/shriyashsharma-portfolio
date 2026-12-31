@@ -46,6 +46,7 @@ export function BrandMark({
         <Image
           src={siteConfig.brand.wordmark}
           alt=""
+          aria-hidden="true"
           width={1203}
           height={288}
           unoptimized

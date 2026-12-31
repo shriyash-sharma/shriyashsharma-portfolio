@@ -44,7 +44,8 @@ type Dictionary = {
 export const dictionaries: Record<Locale, Dictionary> = {
   en: {
     meta: {
-      title: "Shriyash Sharma | Claude Certified AI Engineer | RAG, AI Agents & Next.js",
+      // Kept under 60 characters so search results show it in full.
+      title: "Shriyash Sharma | Claude Certified AI Engineer",
       description:
         "Shriyash Sharma is a Claude Certified AI Engineer (Anthropic) with 8+ years building RAG systems, AI agents and production Next.js platforms. Open to remote, full-time roles.",
     },

@@ -28,7 +28,7 @@ export function CredentialBadgeRow({ className }: { className?: string }) {
           <Image
             key={item.slug}
             src={item.image}
-            alt=""
+            alt={`${item.name} badge`}
             width={40}
             height={40}
             className="size-10 object-contain drop-shadow-sm"

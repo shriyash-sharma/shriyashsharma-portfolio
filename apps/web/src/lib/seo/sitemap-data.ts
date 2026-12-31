@@ -48,6 +48,55 @@ const staticRoutes: StaticRoute[] = [
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
 ];
 
+/**
+ * When each static page's content last changed (YYYY-MM-DD), taken from git
+ * history of the page file and the components that render its copy. Bump the
+ * date when you change what a page says. Pages not listed fall back to the
+ * build date. CMS pages use their own `updated` date instead.
+ */
+const STATIC_LAST_MODIFIED: Record<string, string> = {
+  "/projects": "2026-12-09",
+  "/case-studies": "2026-06-07",
+  "/blog": "2026-12-09",
+  "/architecture": "2026-05-30",
+  "/about": "2026-12-31",
+  "/speaking": "2026-05-19",
+  "/videos": "2026-12-31",
+  "/contact": "2026-12-19",
+  "/ai-lab": "2026-12-24",
+  "/ai-lab/rag-explorer": "2026-12-18",
+  "/ai-lab/context-window-visualizer": "2026-12-18",
+  "/ai-lab/semantic-search-playground": "2026-12-18",
+  "/ai-lab/embedding-visualizer": "2026-12-18",
+  "/ai-lab/vector-search-explorer": "2026-12-18",
+  "/ai-lab/prompt-engineering-lab": "2026-12-18",
+  "/ai-lab/ai-agent-simulator": "2026-12-18",
+  "/ai-lab/learn": "2026-12-24",
+  "/ai-lab/learn/what-are-embeddings": "2026-12-24",
+  "/ai-lab/learn/cosine-similarity-explained": "2026-12-24",
+  "/ai-lab/learn/what-is-chunking": "2026-12-24",
+  "/ai-lab/learn/how-many-chunks-should-rag-retrieve": "2026-12-24",
+  "/ai-lab/learn/keyword-vs-semantic-search": "2026-12-24",
+  "/ai-lab/learn/context-window-vs-rag": "2026-12-24",
+  "/ai-lab/building-with-claude": "2026-12-24",
+  "/ai-lab/building-with-claude/multi-agent-patterns": "2026-12-24",
+  "/ai-lab/building-with-claude/claude-code-setup": "2026-12-24",
+  "/ai-lab/building-with-claude/structured-output": "2026-12-24",
+  "/ai-lab/building-with-claude/tool-design-and-mcp": "2026-12-24",
+  "/ai-lab/building-with-claude/prompt-caching-and-compaction": "2026-12-24",
+  "/ai-lab/glossary": "2026-12-31",
+  "/tools": "2026-12-19",
+  "/tools/boolean-search-builder": "2026-12-19",
+  "/tools/resume-jd-matcher": "2026-12-19",
+  "/tools/notice-period-calculator": "2026-12-19",
+  "/privacy": "2026-12-11",
+  "/terms": "2026-12-09",
+};
+
+function staticLastModified(path: string): Date | undefined {
+  return validDate(STATIC_LAST_MODIFIED[path]) ?? buildDate();
+}
+
 /** Build the hreflang map for a canonical path across indexable locales. */
 function buildLanguageAlternates(path: string): Record<string, string> {
   const publicLocales = getPublicLocales();
@@ -149,17 +198,17 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   }
 
   const updated = (items: ContentDates[]) => latest(items.map(contentLastModified));
-  const built = buildDate();
 
-  // Index pages change when their collection does; other static pages change on deploy.
+  // Index pages change when their own copy or their collection does.
   const collectionLastModified: Record<string, Date | undefined> = {
-    "/projects": latest([updated(projects), built]),
-    "/case-studies": latest([updated(caseStudies), built]),
-    "/architecture": latest([updated(architectureNotes), built]),
-    "/blog": latest([updated(posts), built]),
+    "/projects": latest([updated(projects), staticLastModified("/projects")]),
+    "/case-studies": latest([updated(caseStudies), staticLastModified("/case-studies")]),
+    "/architecture": latest([updated(architectureNotes), staticLastModified("/architecture")]),
+    "/blog": latest([updated(posts), staticLastModified("/blog")]),
   };
+  // The home page shows featured CMS content, so it changes with any of it.
   const siteLastModified = latest([
-    built,
+    ...Object.values(STATIC_LAST_MODIFIED).map(validDate),
     updated(projects),
     updated(caseStudies),
     updated(architectureNotes),
@@ -174,7 +223,7 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         route.path,
         route.path === "/"
           ? siteLastModified
-          : (collectionLastModified[route.path] ?? built),
+          : (collectionLastModified[route.path] ?? staticLastModified(route.path)),
         route.changeFrequency,
         route.priority
       )

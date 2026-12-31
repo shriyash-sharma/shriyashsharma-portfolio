@@ -455,6 +455,18 @@ I want to make it useful for more kinds of field businesses, using the modules t
         "categories": ["case-study", "product", "mobile"],
         "extra": {
             "read_time": "6 min",
+            "challenge": (
+                "Field service teams such as CCTV installers and electricians were running jobs, attendance and billing "
+                "on paper and WhatsApp, often with weak or no signal on site."
+            ),
+            "decision": (
+                "Build one offline-first Android and web workspace in Flutter and FastAPI, with an ordered sync queue, "
+                "developed by AI coding and QA agents and checked by human testers."
+            ),
+            "outcome": (
+                "Live on Google Play on 8 November 2026, under six months after the first commit, and used by 3 "
+                "companies with around 20 users."
+            ),
             "about_name": "TeamShastra",
             "about_url": "https://teamshastra.com",
         },

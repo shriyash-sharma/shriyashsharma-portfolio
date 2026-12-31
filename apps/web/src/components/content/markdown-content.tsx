@@ -130,7 +130,10 @@ export function MarkdownContent({
           img: ({ src, alt }) => (
             <img
               src={src ?? ""}
+              // Markdown without alt text is treated as decorative rather than
+              // left without an alt attribute.
               alt={alt ?? ""}
+              {...(alt ? {} : { "aria-hidden": true })}
               className="rounded-[20px] border border-[var(--color-border)] bg-[var(--color-surface)]"
             />
           ),

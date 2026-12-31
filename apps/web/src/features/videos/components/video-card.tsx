@@ -66,7 +66,7 @@ export function VideoCard({
           >
             <Image
               src={`https://i.ytimg.com/vi/${video.id}/${cover}.jpg`}
-              alt=""
+              alt={`Thumbnail for the video ${video.title}`}
               fill
               priority={priority}
               sizes="(min-width: 1024px) 300px, (min-width: 640px) 45vw, 90vw"

@@ -117,8 +117,27 @@ export function projectToHomeCard(project: Project): HomeProjectCard {
   };
 }
 
+type CaseStudyCardCopy = Pick<HomeCaseStudyCard, "challenge" | "decision" | "outcome">;
+
+/**
+ * Card lines for case studies whose CMS record has no `challenge`, `decision`
+ * or `outcome` metadata yet. Mirrors `apps/api/scripts/seed_content.py`; CMS
+ * metadata wins once it is set.
+ */
+const CASE_STUDY_CARD_FALLBACK: Record<string, CaseStudyCardCopy> = {
+  teamshastra: {
+    challenge:
+      "Field service teams such as CCTV installers and electricians were running jobs, attendance and billing on paper and WhatsApp, often with weak or no signal on site.",
+    decision:
+      "Build one offline-first Android and web workspace in Flutter and FastAPI, with an ordered sync queue, developed by AI coding and QA agents and checked by human testers.",
+    outcome:
+      "Live on Google Play on 8 November 2026, under six months after the first commit, and used by 3 companies with around 20 users.",
+  },
+};
+
 export function caseStudyToHomeCard(study: CaseStudy): HomeCaseStudyCard {
   const { metadata } = study;
+  const fallback = CASE_STUDY_CARD_FALLBACK[study.slug];
 
   const challenge =
     metadataString(
@@ -127,10 +146,13 @@ export function caseStudyToHomeCard(study: CaseStudy): HomeCaseStudyCard {
       "challenge",
       "home_challenge",
       "homeChallenge"
-    ) ?? study.description;
+    ) ??
+    fallback?.challenge ??
+    study.description;
 
   const decision =
     metadataString(metadata, "decision", "home_decision", "homeDecision") ??
+    fallback?.decision ??
     metadataString(metadata, "system_area", "systemArea") ??
     study.description;
 
@@ -141,7 +163,10 @@ export function caseStudyToHomeCard(study: CaseStudy): HomeCaseStudyCard {
 
   const outcome =
     metadataString(metadata, "outcome", "home_outcome", "homeOutcome") ??
-    study.description;
+    fallback?.outcome ??
+    // Leave the outcome empty rather than repeat the description a third time;
+    // the card hides an empty outcome.
+    "";
 
   return {
     id: study.id,

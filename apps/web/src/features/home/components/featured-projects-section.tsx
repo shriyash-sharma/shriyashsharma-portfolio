@@ -388,7 +388,8 @@ export function FeaturedProjectsSection({
                           )}
                         >
                           Live product
-                          <ArrowRight size={12} strokeWidth={1.75} />
+                          <span className="sr-only">: {project.title}</span>
+                          <ArrowRight size={12} strokeWidth={1.75} aria-hidden />
                         </a>
                       ) : null}
                       {project.caseStudyHref ? (
@@ -400,17 +401,18 @@ export function FeaturedProjectsSection({
                           )}
                         >
                           Read case study
-                          <ArrowRight size={12} strokeWidth={1.75} />
+                          <span className="sr-only">: {project.title}</span>
+                          <ArrowRight size={12} strokeWidth={1.75} aria-hidden />
                         </Link>
                       ) : null}
                     </div>
                     <Link
                       href={project.href}
-                      aria-label={`Read about ${project.title}`}
                       className="inline-flex items-center gap-1 text-[12px] text-[var(--color-muted-2)] transition-colors after:absolute after:inset-0 after:content-[''] hover:text-[var(--color-secondary)]"
                     >
-                      Read more
+                      Read more<span className="sr-only"> about {project.title}</span>
                       <ArrowRight
+                        aria-hidden
                         size={12}
                         strokeWidth={1.75}
                         className="transition-transform duration-[120ms] ease-out group-hover:translate-x-0.5"

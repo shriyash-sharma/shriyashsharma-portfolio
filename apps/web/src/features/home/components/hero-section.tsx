@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import { getImageProps } from "next/image";
+import { preload } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -12,7 +13,6 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getPathLocale, localizePath } from "@/lib/i18n/config";
 import { slideInRight, transitions } from "@/styles/motion";
 import { cn } from "@/lib/utils/cn";
-import { siteConfig } from "@/lib/constants/site";
 import { CredentialBadgeRow } from "@/components/shared/credentials";
 
 /**
@@ -180,7 +180,57 @@ export function HeroSection() {
   );
 }
 
+/**
+ * Hero portrait: a 720×805 WebP made for this slot (360 CSS px at 2x). The
+ * image optimizer serves AVIF or WebP at the width each `sizes` entry needs.
+ *
+ * The page renders two copies: a small thumbnail below `lg` and the large card
+ * from `lg` up. Each `sizes` asks for a 1px candidate where that copy is hidden,
+ * so the hidden one costs a few hundred bytes, and each copy is preloaded at
+ * high priority only for the viewport where it shows.
+ */
+const HERO_PORTRAIT = {
+  src: "/ShriyashProfilePhotoV3-hero.webp",
+  width: 720,
+  height: 805,
+} as const;
+
+const HERO_PORTRAIT_ALT = "Portrait of Shriyash Sharma, AI Engineer";
+
+const heroPortraitVariants = {
+  compact: {
+    sizes: "(min-width: 1024px) 1px, (min-width: 640px) 118px, 92px",
+    media: "(max-width: 1023px)",
+  },
+  full: {
+    sizes: "(max-width: 1023px) 1px, (min-width: 1280px) 360px, 340px",
+    media: "(min-width: 1024px)",
+  },
+} as const;
+
+function heroPortraitImageProps(variant: keyof typeof heroPortraitVariants) {
+  return getImageProps({
+    ...HERO_PORTRAIT,
+    alt: HERO_PORTRAIT_ALT,
+    sizes: heroPortraitVariants[variant].sizes,
+    loading: "eager",
+    fetchPriority: "high",
+    className: "absolute inset-0 h-full w-full object-cover object-center",
+  }).props;
+}
+
 function HeroPortraitCard({ compact = false }: { compact?: boolean }) {
+  const variant = compact ? "compact" : "full";
+  const imageProps = heroPortraitImageProps(variant);
+  // Emits <link rel="preload" as="image" media=...> in the server-rendered head.
+  preload(imageProps.src, {
+    as: "image",
+    fetchPriority: "high",
+    imageSrcSet: imageProps.srcSet,
+    imageSizes: imageProps.sizes,
+    media: heroPortraitVariants[variant].media,
+  });
+
   return (
     <div
       className={cn(
@@ -207,18 +257,8 @@ function HeroPortraitCard({ compact = false }: { compact?: boolean }) {
         transition={transitions.reveal}
       >
         <div className={cn("relative aspect-[5/6]", compact && "aspect-[4/5]") }>
-          <Image
-            src={siteConfig.brand.portrait}
-            alt={compact ? "" : "Shriyash Sharma — AI Engineer"}
-            {...(compact ? { "aria-hidden": true as unknown as boolean } : {})}
-            fill
-            // Desktop portrait is the LCP candidate; the small mobile thumbnail
-            // (hidden on lg+) stays lazy so only one image gets a high-priority preload.
-            loading={compact ? undefined : "eager"}
-            fetchPriority={compact ? undefined : "high"}
-            sizes={compact ? "(max-width: 639px) 92px, 118px" : "(max-width: 1279px) 340px, 360px"}
-            className="object-cover object-center"
-          />
+          {/* eslint-disable-next-line @next/next/no-img-element -- props come from getImageProps */}
+          <img {...imageProps} alt={HERO_PORTRAIT_ALT} />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,8,8,0.04)_0%,rgba(8,8,8,0.12)_60%,rgba(8,8,8,0.42)_100%)]" />
           <div className="absolute inset-[1px] rounded-[inherit] border border-white/[0.05]" />
           {compact ? (
